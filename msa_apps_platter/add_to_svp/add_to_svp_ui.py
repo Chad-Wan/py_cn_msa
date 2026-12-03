@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'add_to_svp_ui.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.12.0
+## Created by: Qt User Interface Compiler version 6.11.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -243,7 +243,7 @@ class Ui_Form(object):
 
     def retranslateUi(self, Form):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"Form", None))
-        self.label.setText(QCoreApplication.translate("Form", u"\u5c06\u65b0\u6f6e\u4f4d\u6587\u4ef6", None))
+        self.label.setText(QCoreApplication.translate("Form", u"\u5c06\u65b0\u58f0\u901f\u6587\u4ef6", None))
         self.pushButton.setText(QCoreApplication.translate("Form", u"\u6d4f\u89c8", None))
         self.label_2.setText(QCoreApplication.translate("Form", u"\u8ffd\u52a0\u81f3", None))
         self.pushButton_2.setText(QCoreApplication.translate("Form", u"\u6d4f\u89c8", None))

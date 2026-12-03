@@ -11,6 +11,11 @@ from ezdxf import recover
 import ezdxf
 from datetime import datetime
 
+help_info = """
+当前工具主要用于将地形草图中的“多段线”转化为点，并生成对应的dxf
+  1. 
+"""
+
 class SubWindowDxfRW(QWidget, Ui_Form):
     def __init__(self):
         super().__init__()
@@ -55,7 +60,7 @@ class SubWindowDxfRW(QWidget, Ui_Form):
             self.output_path_gp1 = file_path
             self.lineEdit_output_path_gp1.setText(self.output_path_gp1)
 
-    def start_output_pg1(self):
+    def start_output_pg1_1layer(self,target_layer: str):
         file_name = self.lineEdit_dxf_path_gp1.text().split('/')[-1].split('\\')[-1].split('.')[0]
         # target_path = self.lineEdit_output_path_gp1.text()
 
@@ -95,7 +100,7 @@ class SubWindowDxfRW(QWidget, Ui_Form):
         point_nu = 1
         if not gen_cvs_file:
             for idx, item in enumerate(polyline_list, start=1):
-                if item["layer"] == self.lineEdit_target_layer_gp1.text():
+                if item["layer"] == target_layer:
                     lines.append(f"===== 第 {line_nu} 条折线 | 类型:{item['type']} | 图层:{item['layer']} =====\n")
                     pts = item["points"]
                     for i, (x, y, z) in enumerate(pts):
@@ -109,19 +114,16 @@ class SubWindowDxfRW(QWidget, Ui_Form):
                         point_nu += 1
                     lines.append("\n")
                     line_nu += 1
-            f = open(self.lineEdit_output_path_gp1.text() + '/' + file_name + self.lineEdit_target_layer_gp1.text() + '__report.txt', "w")
+            f = open(self.lineEdit_output_path_gp1.text() + '/' + file_name + target_layer + '__report.txt', "w")
             f.writelines(lines)
             f.close()
-            QMessageBox.information(
-                None,
-                "提取完成",
-                f"提取完成！\n一共提取到 {line_nu - 1} 条独立折线\n统计报告已经存储在" + self.output_path_gp1 +'/' + file_name + self.lineEdit_target_layer_gp1.text() + '.txt中.')
+            return f"一共提取到 {line_nu - 1} 条独立折线\n统计报告已经存储在" + self.output_path_gp1 +'/' + file_name + target_layer + '__report.txt中.\n'
         else:
             for idx, item in enumerate(polyline_list, start=1):
-                if item["layer"] == self.lineEdit_target_layer_gp1.text():
+                if item["layer"] == target_layer:
                     pts = item["points"]
                     for i, (x, y, z) in enumerate(pts):
-                        point_set.append([line_nu, point_nu, self.lineEdit_target_layer_gp1.text() + str(point_nu), x, y, z])
+                        point_set.append([line_nu, point_nu, target_layer + str(point_nu), x, y, z])
                         point_nu += 1
                     line_nu += 1
             df_points = pd.DataFrame(point_set, columns=["line_num", "point_num", "marker", "X", "Y", "Z"])
@@ -129,13 +131,21 @@ class SubWindowDxfRW(QWidget, Ui_Form):
             #     df_points = df_points.drop_duplicates(subset=['X', 'Y'])
             print(df_points)
 
-            df_points.to_csv(self.lineEdit_output_path_gp1.text() + '/' + file_name + self.lineEdit_target_layer_gp1.text() + ".csv", columns=["marker", "X", "Y"])
+            df_points.to_csv(self.lineEdit_output_path_gp1.text() + '/' + file_name + target_layer + ".csv", columns=["marker", "X", "Y"])
+            return f"一共提取到 {line_nu - 1} 条独立折线\n结果已经存储到" + self.output_path_gp1 + '/' + file_name + target_layer + '.csv中.\n\n'
 
-            QMessageBox.information(
-                None,
-                "提取完成",
-                f"转换完成！\n一共提取到 {line_nu - 1} 条独立折线\n结果已经存储到" + self.output_path_gp1 + '/' + self.lineEdit_target_layer_gp1.text() + file_name + '.csv中')
+    def start_output_pg1(self):
+        message_info = []
+        layers = self.lineEdit_target_layer_gp1.text().split()
+        for layer in layers:
+            message_info.append(self.start_output_pg1_1layer(layer))
 
+        message_str = ''.join(message_info)
+
+        QMessageBox.information(
+            None,
+            "提取完成",
+            "转换完成！\n" + message_str)
 
     def browser_to_csv_gp2(self):
         file_path = browser_to_file("csv")
@@ -150,8 +160,10 @@ class SubWindowDxfRW(QWidget, Ui_Form):
             self.lineEdit_output_path_gp2.setText(self.output_path_gp2)
 
     def start_output_gp2(self):
+        target_layer = self.lineEdit_target_layer_gp2.text()
         file_name = self.lineEdit_csv_path_gp2.text().split('/')[-1].split('\\')[-1].split('.')[0]
         input_path = self.lineEdit_csv_path_gp2.text()
+        # target_path = self.lineEdit_output_path_gp2.text() + '/' + file_name + target_layer + '.dxf'
         target_path = self.lineEdit_output_path_gp2.text() + '/' + file_name + '.dxf'
 
         df_points = pd.read_csv(input_path, header=None)
@@ -166,7 +178,7 @@ class SubWindowDxfRW(QWidget, Ui_Form):
         doc = ezdxf.new("R2010")
         msp = doc.modelspace()
 
-        target_layer = self.lineEdit_target_layer_gp2.text()
+
         doc.layers.add(target_layer, color=1)
 
         for idx, marker, x, y in point_list:

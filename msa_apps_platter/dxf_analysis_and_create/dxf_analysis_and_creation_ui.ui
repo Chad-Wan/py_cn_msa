@@ -7,13 +7,20 @@
     <x>0</x>
     <y>0</y>
     <width>739</width>
-    <height>508</height>
+    <height>513</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>dxf analysis and creation</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <widget class="QPushButton" name="pushButton">
+     <property name="text">
+      <string>使用说明</string>
+     </property>
+    </widget>
+   </item>
    <item>
     <widget class="QGroupBox" name="groupBox">
      <property name="font">
@@ -87,6 +94,12 @@ QPushButton:pressed {
           <pointsize>16</pointsize>
          </font>
         </property>
+        <property name="text">
+         <string/>
+        </property>
+        <property name="placeholderText">
+         <string/>
+        </property>
        </widget>
       </item>
       <item row="2" column="0">
@@ -107,6 +120,9 @@ QPushButton:pressed {
          <font>
           <pointsize>16</pointsize>
          </font>
+        </property>
+        <property name="placeholderText">
+         <string>多个图层用空格隔开。比如 layer1 layer2</string>
         </property>
        </widget>
       </item>

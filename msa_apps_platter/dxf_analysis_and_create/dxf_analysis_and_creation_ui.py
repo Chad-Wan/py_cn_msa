@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'dxf_analysis_and_creation_ui.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.12.0
+## Created by: Qt User Interface Compiler version 6.11.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -23,9 +23,14 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(739, 508)
+        Form.resize(739, 513)
         self.verticalLayout = QVBoxLayout(Form)
         self.verticalLayout.setObjectName(u"verticalLayout")
+        self.pushButton = QPushButton(Form)
+        self.pushButton.setObjectName(u"pushButton")
+
+        self.verticalLayout.addWidget(self.pushButton)
+
         self.groupBox = QGroupBox(Form)
         self.groupBox.setObjectName(u"groupBox")
         font = QFont()
@@ -279,12 +284,16 @@ class Ui_Form(object):
 
     def retranslateUi(self, Form):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"dxf analysis and creation", None))
+        self.pushButton.setText(QCoreApplication.translate("Form", u"\u4f7f\u7528\u8bf4\u660e", None))
         self.groupBox.setTitle(QCoreApplication.translate("Form", u"\u5c06dxf\u67d0\u5c42\u4e2d\u7684\u6298\u7ebf\u5bfc\u51fa\uff08\u5305\u542b\u6bcf\u6761\u7ebf\u7684\u8d77\u70b9\uff0c\u6298\u70b9\uff0c\u7ec8\u70b9\uff09", None))
         self.label_9.setText(QCoreApplication.translate("Form", u"\u5bfc\u51fa\u683c\u5f0f\uff1a", None))
         self.comboBox_output_format_gp1.setCurrentText("")
         self.comboBox_output_format_gp1.setPlaceholderText(QCoreApplication.translate("Form", u"\u8bf7\u9009\u62e9\u5bfc\u51fa\u683c\u5f0f", None))
         self.pushButton_browser_to_dxf_gp1.setText(QCoreApplication.translate("Form", u"\u6d4f\u89c8", None))
+        self.lineEdit_output_path_gp1.setText("")
+        self.lineEdit_output_path_gp1.setPlaceholderText("")
         self.label_4.setText(QCoreApplication.translate("Form", u"\u8f93\u51fa\u8def\u5f84\uff1a", None))
+        self.lineEdit_target_layer_gp1.setPlaceholderText(QCoreApplication.translate("Form", u"\u591a\u4e2a\u56fe\u5c42\u7528\u7a7a\u683c\u9694\u5f00\u3002\u6bd4\u5982 layer1 layer2", None))
         self.pushButton_browser_to_output_path_gp1.setText(QCoreApplication.translate("Form", u"\u6d4f\u89c8", None))
         self.label_3.setText(QCoreApplication.translate("Form", u"\u76ee\u6807\u56fe\u5c42\uff1a", None))
         self.label.setText(QCoreApplication.translate("Form", u"\u6e90dxf\u6587\u4ef6\u8def\u5f84\uff1a", None))
