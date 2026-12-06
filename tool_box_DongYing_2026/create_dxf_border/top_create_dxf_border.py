@@ -27,11 +27,38 @@ class SubWindowDxfBorder(QWidget, Ui_Form):
 
         self.pushButton_browser_to_output_path.clicked.connect(self.browser_to_output_path)
         self.pushButton_create_border.clicked.connect(self.create_border)
+        self.pushButton_info.clicked.connect(self.show_info)
         self.comboBox_boder_type.addItems([
             "断面图",
             "路由图",
             "水深图"
         ])
+
+    def show_info(self):
+        text = '''
+        此工具用来生成断面图/路由图/水深图的图廓（矩形），参数说明：
+        1. 横坐标/纵坐标：
+            在不考虑旋转角度的情况下，矩形图廓左下角的点位置
+        2. 长度/宽度：
+            在不考虑旋转角度的情况下：
+            长度为矩形在x轴上的投影长，
+            宽度为矩形在y轴上的投影长
+        3. 旋转角度：
+            当矩形生成完毕时，以横坐标/纵坐标为中心，顺时针旋转的角度
+            当不确定角度为多少时，可以先写0.后续拷贝到dwg文件中后再做旋转
+        4. 图廓标题：
+            目标图廓中图名（不是生成的dxf文件名），
+            比如“CB6G-CB6B海底输油管线路由图”
+        5. 图廓类型：
+            目前支持 断面图/路由图/水深图
+        6. 此工具会自动生成一个dxf格式的文件，
+            其中包含一个叫“图廓”的layer，所有的图形，图例，文字都在这一层。
+        '''
+        QMessageBox.information(
+            None,
+            "info",
+            text
+        )
 
     def browser_to_output_path(self):
         file_folder_path = browser_to_folder()
