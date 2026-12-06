@@ -1,0 +1,32 @@
+import sys
+from datetime import date
+
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
+from tool_box_DongYing_2026_ui import Ui_MainWindow
+from create_dxf_border.top_create_dxf_border import SubWindowDxfBorder
+from field_collection_record_sheet.top_field_collection_recording_sheet_export import FC_RecordWindow
+from caris_time_converter.top_caris_time_converter import SubWindowTimeConverter
+from dxf_analysis_and_create.top_dxf_analysis_and_creation import SubWindowDxfRW
+
+class TopWindow(QMainWindow, Ui_MainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setupUi(self)
+
+        # self.pushButton_hvf_editor.clicked.connect(self.show_hvf_editor)
+        self.pushButton_create_cad_border.clicked.connect(self.show_create_cad_border)
+        self.pushButton_2.clicked.connect(self.show_data_process)
+
+
+    def show_create_cad_border(self):
+        self.sub_window_1 = SubWindowDxfBorder()
+        self.sub_window_1.show()
+
+    def show_data_process(self):
+        pass
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = TopWindow()
+    window.show()
+    sys.exit(app.exec())

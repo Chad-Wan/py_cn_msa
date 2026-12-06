@@ -8,7 +8,7 @@
       <excludeFolder url="file://$MODULE_DIR$/msa_apps_platter/build" />
       <excludeFolder url="file://$MODULE_DIR$/msa_apps_platter/dist" />
     </content>
-    <orderEntry type="jdk" jdkName="~/proj/py_cn_msa/.venv" jdkType="Python SDK" />
+    <orderEntry type="jdk" jdkName="~\PycharmProjects\py_cn_msa\.venv" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>
 </module>
