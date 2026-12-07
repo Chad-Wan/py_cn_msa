@@ -36,10 +36,10 @@ class Ui_MainWindow(object):
         self.groupBox_2.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         self.verticalLayout_2 = QVBoxLayout(self.groupBox_2)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
-        self.pushButton_2 = QPushButton(self.groupBox_2)
-        self.pushButton_2.setObjectName(u"pushButton_2")
-        self.pushButton_2.setFont(font)
-        self.pushButton_2.setStyleSheet(u"QPushButton {\n"
+        self.pushButton_dat_gen = QPushButton(self.groupBox_2)
+        self.pushButton_dat_gen.setObjectName(u"pushButton_dat_gen")
+        self.pushButton_dat_gen.setFont(font)
+        self.pushButton_dat_gen.setStyleSheet(u"QPushButton {\n"
 "    background-color: rgb(220,220,220);\n"
 "    color: #222222;\n"
 "    border: 1px solid rgb(140,140,140);\n"
@@ -55,7 +55,7 @@ class Ui_MainWindow(object):
 "    border:1px solid rgb(70,70,70);\n"
 "}")
 
-        self.verticalLayout_2.addWidget(self.pushButton_2)
+        self.verticalLayout_2.addWidget(self.pushButton_dat_gen)
 
         self.verticalSpacer_2 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
@@ -118,7 +118,8 @@ class Ui_MainWindow(object):
     def retranslateUi(self, MainWindow):
         MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"MainWindow", None))
         self.groupBox_2.setTitle(QCoreApplication.translate("MainWindow", u"\u6570\u636e\u5904\u7406", None))
-        self.pushButton_2.setText(QCoreApplication.translate("MainWindow", u"data process", None))
+        self.pushButton_dat_gen.setText(QCoreApplication.translate("MainWindow", u"\u751f\u6210\u7ba1\u9876\u6807\u9ad8dat\n"
+"\u6d77\u5e95\u6807\u9ad8dat", None))
         self.groupBox.setTitle(QCoreApplication.translate("MainWindow", u"cad \u76f8\u5173", None))
         self.pushButton_create_cad_border.setText(QCoreApplication.translate("MainWindow", u"\u521b\u5efadxf\u56fe\u5ed3", None))
     # retranslateUi

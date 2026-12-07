@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>671</width>
-    <height>412</height>
+    <width>719</width>
+    <height>398</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -53,110 +53,8 @@ QPushButton:pressed {
      <property name="title">
       <string>创建dxf图廓及图示</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout" columnstretch="1,1,1,1,1,1">
-      <item row="0" column="4" colspan="2">
-       <widget class="QLineEdit" name="lineEdit_y_value">
-        <property name="placeholderText">
-         <string>高斯坐标</string>
-        </property>
-       </widget>
-      </item>
-      <item row="6" column="0">
-       <widget class="QLabel" name="label_7">
-        <property name="text">
-         <string>输出路径:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="6" column="1" colspan="4">
-       <widget class="QLineEdit" name="lineEdit_output_path">
-        <property name="placeholderText">
-         <string>可选,默认为当前路径</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1" colspan="2">
-       <widget class="QLineEdit" name="lineEdit_x_value">
-        <property name="placeholderText">
-         <string>高斯坐标</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="3">
-       <widget class="QLabel" name="label_5">
-        <property name="text">
-         <string>纵坐标Y:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="label_2">
-        <property name="text">
-         <string>长度(m):</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="0">
-       <widget class="QLabel" name="label">
-        <property name="text">
-         <string>横坐标X:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="7" column="0">
-       <widget class="QLabel" name="label_8">
-        <property name="text">
-         <string>文件名:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="8" column="4" colspan="2">
-       <widget class="QPushButton" name="pushButton_create_border">
-        <property name="font">
-         <font>
-          <pointsize>16</pointsize>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QPushButton {
-    background-color: rgb(220,220,220);
-    color: #222222;
-    border: 1px solid rgb(140,140,140);
-    padding: 4px;
-    border-radius: 4px;  /* 圆角，0=直角 */
-}
-QPushButton:hover {
-    background-color: rgb(230,230,230);
-    border:1px solid rgb(100,100,100); /* hover时边框变深 */
-}
-QPushButton:pressed {
-    background-color: rgb(200,200,200);
-    border:1px solid rgb(70,70,70);
-}</string>
-        </property>
-        <property name="text">
-         <string>创建图廓</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="0" colspan="2">
-       <widget class="QLabel" name="label_3">
-        <property name="text">
-         <string>旋转角度(顺时针为正):</string>
-        </property>
-       </widget>
-      </item>
-      <item row="4" column="0">
-       <widget class="QLabel" name="label_4">
-        <property name="text">
-         <string>图廓标题:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="4" column="1" colspan="5">
-       <widget class="QLineEdit" name="lineEdit_border_name"/>
-      </item>
-      <item row="6" column="5">
+     <layout class="QGridLayout" name="gridLayout" columnstretch="0,0,0,0,0,0">
+      <item row="5" column="5">
        <widget class="QPushButton" name="pushButton_browser_to_output_path">
         <property name="font">
          <font>
@@ -185,44 +83,145 @@ QPushButton:pressed {
         </property>
        </widget>
       </item>
-      <item row="1" column="1" colspan="2">
-       <widget class="QLineEdit" name="lineEdit_length"/>
-      </item>
-      <item row="2" column="2" colspan="4">
-       <widget class="QLineEdit" name="lineEdit_angle">
+      <item row="5" column="1" colspan="4">
+       <widget class="QLineEdit" name="lineEdit_output_path">
         <property name="placeholderText">
-         <string>不确定角度可设为0,粘贴图廓时统一旋转</string>
+         <string>可选,默认为当前路径</string>
         </property>
        </widget>
-      </item>
-      <item row="1" column="3">
-       <widget class="QLabel" name="label_6">
-        <property name="text">
-         <string>宽度(m):</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="4" colspan="2">
-       <widget class="QLineEdit" name="lineEdit_width"/>
       </item>
       <item row="5" column="0">
+       <widget class="QLabel" name="label_7">
+        <property name="text">
+         <string>输出路径:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1" colspan="5">
+       <widget class="QLineEdit" name="lineEdit_border_title">
+        <property name="placeholderText">
+         <string>必填</string>
+        </property>
+       </widget>
+      </item>
+      <item row="6" column="1" colspan="4">
+       <widget class="QLineEdit" name="lineEdit_output_file_name">
+        <property name="placeholderText">
+         <string>可选,默认为: 图廓_&lt;类型&gt;.dxf</string>
+        </property>
+       </widget>
+      </item>
+      <item row="8" column="4" colspan="2">
+       <widget class="QLabel" name="label_angle">
+        <property name="text">
+         <string>&lt;创建图廓后显示&gt;</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="0">
+       <widget class="QLabel" name="label">
+        <property name="text">
+         <string>纵断面成果表：</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="label_4">
+        <property name="text">
+         <string>图廓标题:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="0">
        <widget class="QLabel" name="label_9">
         <property name="text">
          <string>图廓类型:</string>
         </property>
        </widget>
       </item>
-      <item row="5" column="1" colspan="3">
-       <widget class="QComboBox" name="comboBox_boder_type">
-        <property name="placeholderText">
-         <string>请选择图廓类型</string>
+      <item row="6" column="0">
+       <widget class="QLabel" name="label_8">
+        <property name="text">
+         <string>文件名:</string>
         </property>
        </widget>
       </item>
-      <item row="7" column="1" colspan="4">
-       <widget class="QLineEdit" name="lineEdit_output_file_name">
+      <item row="7" column="2" colspan="4">
+       <widget class="QPushButton" name="pushButton_create_border">
+        <property name="font">
+         <font>
+          <pointsize>16</pointsize>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+    background-color: rgb(220,220,220);
+    color: #222222;
+    border: 1px solid rgb(140,140,140);
+    padding: 4px;
+    border-radius: 4px;  /* 圆角，0=直角 */
+}
+QPushButton:hover {
+    background-color: rgb(230,230,230);
+    border:1px solid rgb(100,100,100); /* hover时边框变深 */
+}
+QPushButton:pressed {
+    background-color: rgb(200,200,200);
+    border:1px solid rgb(70,70,70);
+}</string>
+        </property>
+        <property name="text">
+         <string>创建图廓</string>
+        </property>
+       </widget>
+      </item>
+      <item row="8" column="0" colspan="2">
+       <widget class="QLabel" name="label_3">
+        <property name="text">
+         <string>生成图廓的旋转角度(逆时针为正)为:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="5">
+       <widget class="QPushButton" name="pushButton_browser_to_xlsx">
+        <property name="font">
+         <font>
+          <pointsize>16</pointsize>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+    background-color: rgb(220,220,220);
+    color: #222222;
+    border: 1px solid rgb(140,140,140);
+    padding: 4px;
+    border-radius: 4px;  /* 圆角，0=直角 */
+}
+QPushButton:hover {
+    background-color: rgb(230,230,230);
+    border:1px solid rgb(100,100,100); /* hover时边框变深 */
+}
+QPushButton:pressed {
+    background-color: rgb(200,200,200);
+    border:1px solid rgb(70,70,70);
+}</string>
+        </property>
+        <property name="text">
+         <string>浏览</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1" colspan="4">
+       <widget class="QLineEdit" name="lineEdit_xlsx_path">
         <property name="placeholderText">
-         <string>可选,默认为: 图廓_&lt;类型&gt;.dxf</string>
+         <string>必填</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="1" colspan="5">
+       <widget class="QComboBox" name="comboBox_boder_type">
+        <property name="placeholderText">
+         <string>图廓类型（当前版本支持路由图水深图，待完善）</string>
         </property>
        </widget>
       </item>

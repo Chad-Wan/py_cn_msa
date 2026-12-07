@@ -30,7 +30,7 @@
       </property>
       <layout class="QVBoxLayout" name="verticalLayout_2">
        <item>
-        <widget class="QPushButton" name="pushButton_2">
+        <widget class="QPushButton" name="pushButton_dat_gen">
          <property name="font">
           <font>
            <pointsize>16</pointsize>
@@ -54,7 +54,8 @@ QPushButton:pressed {
 }</string>
          </property>
          <property name="text">
-          <string>data process</string>
+          <string>生成管顶标高dat
+海底标高dat</string>
          </property>
         </widget>
        </item>
