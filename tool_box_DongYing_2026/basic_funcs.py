@@ -5,6 +5,12 @@ from shapely.geometry import MultiPoint, Polygon
 from typing import List, Tuple
 import pandas as pd
 from collections import defaultdict
+from ezdxf.entities import Text
+from ezdxf.layouts import Modelspace
+from ezdxf.enums import TextEntityAlignment
+import re
+from ezdxf.math import Matrix44
+from ezdxf import bbox
 
 Point = Tuple[float, float]
 Segment = Tuple[Point, Point]
@@ -263,7 +269,7 @@ def short_edge_angle(rect_verts: List[Point]) -> float:
         # 正方形，两条边一样长，直接用第一条边
         short_dx, short_dy = e1_dx, e1_dy
 
-    # atan2(y, x) 得到弧度，x东 y北，正好符合你的坐标系
+    # atan2(y, x) 得到弧度，x东 y北
     ang_rad = math.atan2(short_dy, short_dx)
     ang_deg = math.degrees(ang_rad)
     # 转到 [0,180)
@@ -356,6 +362,140 @@ def read_longitudinal_profile_xlsx(xlsx_file_path: str, sheet_name: str) -> pd.D
     df["height"] = pd.to_numeric(df["height"], errors="coerce")
 
     return df
+
+# `read_dat_point_file`
+# **功能**：读取 dat 点文件，行格式：标号,,横坐标,纵坐标,值；自动区分 6 位整数坐标、7 位整数坐标，输出固定列：point_index, location_6, location_7, height
+# - 输入：
+#   file_path: str，dat 文件路径
+#   encoding: str，文件编码，默认 "utf-8"
+#   max_bad_lines: int，允许跳过的坏行上限
+# - 输出：Tuple[pd.DataFrame, int]，df：结果表；bad_count：跳过的无效行数
+def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: int = 10) -> Tuple[pd.DataFrame, int]:
+    rows = []
+    bad_count = 0
+
+    # 判断一个数字字符串的整数部分位数
+    def int_part_len(s: str) -> int:
+        m = re.match(r"^\s*(-?)(\d+)(\.\d+)?\s*$", s)
+        if not m:
+            return 0
+        return len(m.group(2))
+
+    with open(file_path, "r", encoding=encoding) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split(",")
+            # 结构：标号,空,坐标A,坐标B,height
+            if len(parts) < 5:
+                bad_count += 1
+                if bad_count > max_bad_lines:
+                    raise ValueError(f"坏行超过上限 {max_bad_lines}：{line}")
+                continue
+
+            idx_str = parts[0].strip()
+            x_str = parts[2].strip()
+            y_str = parts[3].strip()
+            h_str = parts[4].strip()
+
+            try:
+                x = float(x_str)
+                y = float(y_str)
+                # 支持 "-" 代表空值
+                height = None if h_str == "-" else float(h_str)
+            except ValueError:
+                bad_count += 1
+                if bad_count > max_bad_lines:
+                    raise ValueError(f"数值解析失败，坏行超限：{line}")
+                continue
+
+            len_x = int_part_len(x_str)
+            len_y = int_part_len(y_str)
+
+            # location_6：整数部分 6 位；location_7：整数部分 7 位
+            if len_x == 6 and len_y == 7:
+                loc6, loc7 = x, y
+            elif len_x == 7 and len_y == 6:
+                loc6, loc7 = y, x
+            else:
+                bad_count += 1
+                if bad_count > max_bad_lines:
+                    raise ValueError(f"坐标整数位数不是 6+7 组合：{line}")
+                continue
+
+            rows.append({
+                "point_index": idx_str,
+                "location_6": loc6,
+                "location_7": loc7,
+                "height": height
+            })
+
+    if not rows:
+        raise RuntimeError("文件中没有识别到有效数据行")
+
+    df = pd.DataFrame(rows)
+    return df, bad_count
+
+# `build_polyline_segments_from_points`
+# **功能**：根据点列表和高度阈值，按规则分组生成多段线顶点组；nan / None 按安全对待，可以正常和相邻点连线
+# - 输入：
+#   point_list: list[tuple]，元组顺序 (point_index, location_6, location_7, height)
+#   h_threshold: float，超高判定阈值：height > h_threshold → 超高；0 ≤ height ≤ h_threshold → 临界；height < 0、nan、None → 安全
+# - 输出：list[dict]，每一项 {"type": str, "vertices": list[tuple[float, float]]}，type 可选："super_thick" / "thick" / "thin"
+def build_polyline_segments_from_points(point_list: List[Tuple], h_threshold: float) -> List[dict]:
+
+    def classify(h):
+        if h is None or (isinstance(h, float) and math.isnan(h)):
+            return "safe"
+        if h > h_threshold:
+            return "super_high"
+        elif h > 0:
+            return "critical"
+        else:
+            return "safe"
+
+    classified = []
+    for idx, loc6, loc7, h in point_list:
+        cls = classify(h)
+        classified.append({"xy": (loc6, loc7), "cls": cls})
+
+    if len(classified) <= 1:
+        return []
+
+    seg_info = []
+    for i in range(1, len(classified)):
+        prev = classified[i - 1]
+        curr = classified[i]
+        if prev["cls"] == "super_high" or curr["cls"] == "super_high":
+            t = "super_thick"
+        elif prev["cls"] == "critical" or curr["cls"] == "critical":
+            t = "thick"
+        else:
+            t = "thin"
+        seg_info.append({"type": t, "p0": prev["xy"], "p1": curr["xy"]})
+
+    if not seg_info:
+        return []
+
+    result_groups = []
+    # 初始化第一条
+    current_type = seg_info[0]["type"]
+    current_verts = [seg_info[0]["p0"], seg_info[0]["p1"]]
+
+    for seg in seg_info[1:]:
+        if seg["type"] == current_type:
+            current_verts.append(seg["p1"])
+        else:
+            result_groups.append({"type": current_type, "vertices": current_verts})
+            current_type = seg["type"]
+            current_verts = [seg["p0"], seg["p1"]]
+    # 把最后一组加入列表，这一步不能漏
+    result_groups.append({"type": current_type, "vertices": current_verts})
+
+    return result_groups
+
+
 
 #
 # `create_elevation_dat`
@@ -472,3 +612,613 @@ def merge_submarine_and_pipeline_elevation(xlsx_file_path: str, xlsx_sheet_name:
 # msp.add_lwpolyline(points_3, close=True, dxfattribs={'layer': 'BOUNDARY'})
 # # 4. 保存为 DXF 文件
 # doc.saveas("E:/zz_temp/my_drawing.dxf")
+
+# 在图廓边缘标记出经纬度
+#
+# `seg_angle`
+# **功能**：求线段方向
+# - 输入：`pa: Point`：纵断面成果表路径（xlsx文件位置）
+# - 输入：`pb: Point`：xlsx文件sheet名称
+# - 输出：`ang: float`, 线段的方向
+def seg_angle(pa: Point, pb: Point) -> float:
+    """线段方向，x东 y北，逆时针，单位度 [0,180)"""
+    dx = pb[0] - pa[0]
+    dy = pb[1] - pa[1]
+    ang = math.degrees(math.atan2(dy, dx))
+    if ang < 0:
+        ang += 180.0
+    return ang
+
+# `point_on_segment`
+# **功能**：判断点是否在线段上
+# - 输入：`pt: Point`：待判断的点 (x,y)
+# - 输入：`p0: Point`：线段起点
+# - 输入：`p1: Point`：线段终点
+# - 输入：`eps: float`：浮点容差，单位和坐标一致，用来抵消浮点计算误差
+# - 输出：`bool`：点在线段上返回 True，否则 False
+def point_on_segment(pt: Point, p0: Point, p1: Point, eps=1e-6) -> bool:
+    vx, vy = pt
+    ax, ay = p0
+    bx, by = p1
+    if not (min(ax, bx) - eps <= vx <= max(ax, bx) + eps):
+        return False
+    if not (min(ay, by) - eps <= vy <= max(ay, by) + eps):
+        return False
+    cross = (bx - ax) * (vy - ay) - (by - ay) * (vx - ax)
+    return abs(cross) < eps
+
+# `normalize_text_rotation`
+# **功能**：修正文字旋转角度，保证文字基线平行边、汉字正向可读，文字与朝北方向夹角不超过 90°
+# - 输入：`angle_deg: float`：原始边方向角度（单位：度，x东y北，逆时针为正）
+# - 输出：`float`：修正后的文字旋转角度（单位：度）
+def normalize_text_rotation(angle_deg: float) -> float:
+    """
+    保证文字可读、汉字正向朝上，偏转不超过 90°
+    边平行基线，必要时翻转文字 180
+    """
+    # 范围：如果文字头朝下，转 180，让文字正向
+    if 90.0 < angle_deg < 270.0:
+        angle_deg -= 180.0
+    # 收拢到 [-90, 90] 附近，满足朝北可读
+    while angle_deg > 90:
+        angle_deg -= 180
+    while angle_deg < -90:
+        angle_deg += 180
+    return angle_deg
+
+# `label_points_on_rect_edge`
+# **功能**：在矩形边上的点位旁标注 XY 坐标，文字基线平行矩形边，自动修正旋转保证汉字可读、朝向不超过 90°
+# - 输入：`msp`：ezdxf 的 modelspace 对象，用于添加图形文字
+# - 输入：`rect_verts: list[Point]`：矩形 4 个顶点列表，顺序为闭合环
+# - 输入：`label_points: list[Point]`：待标注的边上点位列表
+# - 输入：`offset_dist: float`：文字相对于点位向外法向偏移距离
+# - 输入：`text_height: float`：文字高度
+# - 输出：无返回值，直接向 msp 追加 MTEXT 标注实体
+def label_points_on_rect_edge(
+    msp,
+    rect_verts: list[Point],
+    label_points: list[Point],
+    offset_dist: float = 2.0,
+    text_height: float = 1.5,
+    enable_x: bool=False,
+    enable_y: bool=False
+):
+    # 构造四条边
+    # print(rect_verts)
+    # print(label_points)
+    edges = []
+    n = len(rect_verts)
+    for i in range(n):
+        p0 = rect_verts[i]
+        p1 = rect_verts[(i+1)%n]
+        edges.append((p0, p1))
+
+    for pt in label_points:
+        found_edge = None
+        for p0, p1 in edges:
+            if point_on_segment(pt, p0, p1):
+                found_edge = (p0, p1)
+                break
+        if found_edge is None:
+            continue  # 不在矩形边上，跳过
+
+        p0, p1 = found_edge
+        ang = seg_angle(p0, p1)
+        rot = normalize_text_rotation(ang)
+
+        # 边的方向向量，取垂直向外偏移（法向）
+        dx_e = p1[0] - p0[0]
+        dy_e = p1[1] - p0[1]
+        L = math.hypot(dx_e, dy_e)
+        if L < 1e-9:
+            continue
+        # 逆时针法向向外
+        nx = -dy_e / L
+        ny = dx_e / L
+        text_x = pt[0] + nx * offset_dist
+        text_y = pt[1] + ny * offset_dist
+
+        if enable_x and enable_y:
+            text_str = f"X={pt[0]:.3f}\nY={pt[1]:.3f}"
+        elif enable_x and not enable_y:
+            text_str = f"{pt[0]:.0f}"
+        elif not enable_x and enable_y:
+            text_str = f"{pt[1]:.0f}"
+        else:
+            text_str = ""
+
+        # print(text_str)
+
+        msp.add_mtext(
+            text_str,
+            dxfattribs={
+                "layer": "Border",
+                "insert": (text_x, text_y),
+                "char_height": text_height,
+                "rotation": rot,
+                "attachment_point": 5
+            }
+        )
+
+# doc = ezdxf.new("R2018")
+# msp = doc.modelspace()
+#
+# # 斜矩形
+# rect = [(0, 0), (10, 2), (8, 12), (-2, 10)]
+# # 边上已知点
+# pts_on_edge = [(5, 1), (9, 5), (3, 11), (-1, 5)]
+#
+# # 先画出矩形框
+# msp.add_lwpolyline(rect, close=True)
+#
+# # 标注
+# label_points_on_rect_edge(
+#     msp,
+#     rect_verts=rect,
+#     label_points=pts_on_edge,
+#     offset_dist=1.8,
+#     text_height=1.2
+# )
+#
+# doc.saveas("rect_edge_label.dxf")
+
+# `line_intersect`
+# **功能**：求两条直线 a1x+b1y+c1=0、a2x+b2y+c2=0 的交点
+# - 输入：`a1, b1, c1: float`：第一条直线方程系数
+# - 输入：`a2, b2, c2: float`：第二条直线方程系数
+# - 输入：`eps: float`：浮点容差，用来抵消浮点计算误差
+# - 输出：`Point | None`：交点坐标，平行无交点返回 None
+def line_intersect(a1, b1, c1, a2, b2, c2, eps=1e-9):
+    det = a1 * b2 - a2 * b1
+    if abs(det) < eps:
+        return None
+    x = (b1 * c2 - b2 * c1) / det
+    y = (a2 * c1 - a1 * c2) / det
+    return (x, y)
+
+# `offset_parallel_rect`
+# **功能**：生成与原矩形边平行、等距偏移的新矩形，和原矩形构成回字形，四边偏移距离相同；保证 d>0 向外扩，d<0 向内缩
+# - 输入：`rect_verts: list[Point]`：原矩形四个顶点，闭合顺序（顺时针或逆时针均可）
+# - 输入：`d: float`：偏移距离，正值向外扩，负值向内缩
+# - 输入：`eps: float`：浮点容差，用来抵消浮点计算误差
+# - 输出：`list[Point]`：偏移后矩形四个顶点，保持和输入一致顺序
+def offset_parallel_rect(rect_verts: List[Point], d: float, eps=1e-9) -> List[Point]:
+    # 计算有向面积，判断环绕方向
+    area = 0.0
+    n = 4
+    for i in range(n):
+        x0, y0 = rect_verts[i]
+        x1, y1 = rect_verts[(i + 1) % n]
+        area += (x0 * y1) - (x1 * y0)
+    # area > 0 逆时针；area < 0 顺时针，需要翻转偏移符号
+    sign = 1.0 if area > eps else -1.0
+    d_effective = sign * d
+
+    edges = []
+    for i in range(n):
+        x0, y0 = rect_verts[i]
+        x1, y1 = rect_verts[(i + 1) % n]
+        dx = x1 - x0
+        dy = y1 - y0
+        L = math.hypot(dx, dy)
+        if L < eps:
+            raise ValueError("矩形边长不能为 0")
+        a = dy
+        b = -dx
+        c = -(a * x0 + b * y0) - d_effective * L
+        edges.append((a, b, c))
+
+    new_pts = []
+    for i in range(n):
+        l1 = edges[i]
+        l2 = edges[(i + 1) % n]
+        pt = line_intersect(*l1, *l2, eps=eps)
+        if pt is None:
+            raise RuntimeError("偏移后直线无交点，内缩距离过大")
+        new_pts.append(pt)
+    return new_pts
+
+
+# `sample_polyline_by_distance_with_mileage`
+# **功能**：沿不封闭多段线，从起点开始按固定里程间隔采样点位，强制带上终点，同时输出对应里程
+# - 输入：`poly: list[Point]`：多段线顶点列表，起点→终点有序
+# - 输入：`distance: float`：采样间隔，单位和坐标一致，必须大于 0
+# - 输入：`eps: float`：浮点容差，用来抵消浮点计算误差
+# - 输出：`list[tuple[Point, float]]`：列表内每一项为 (坐标点, 累计里程)，包含起点、间隔采样点、终点
+def sample_polyline_by_distance_with_mileage(poly: List[Point], distance: float, eps=1e-9) -> List[Tuple[Point, float]]:
+    if distance <= eps:
+        raise ValueError("采样间隔 distance 必须大于 0")
+    if len(poly) < 2:
+        raise ValueError("多段线至少需要两个顶点")
+
+    result = []
+    # 起点，里程 0
+    result.append((poly[0], 0.0))
+    current_mile = 0.0
+    next_sample_mile = distance
+
+    for i in range(len(poly) - 1):
+        p0 = poly[i]
+        p1 = poly[i + 1]
+        x0, y0 = p0
+        x1, y1 = p1
+        seg_len = math.hypot(x1 - x0, y1 - y0)
+        if seg_len < eps:
+            continue
+
+        dx_seg = x1 - x0
+        dy_seg = y1 - y0
+        seg_start_mile = current_mile
+        seg_end_mile = current_mile + seg_len
+
+        # 在这条线段上生成所有落在区间内的采样点
+        while next_sample_mile <= seg_end_mile + eps:
+            t = (next_sample_mile - seg_start_mile) / seg_len
+            x = x0 + t * dx_seg
+            y = y0 + t * dy_seg
+            result.append(((x, y), next_sample_mile))
+            next_sample_mile += distance
+
+        current_mile = seg_end_mile
+
+    # 强制追加终点（如果最后一个采样点不是终点）
+    last_pt, last_mile = result[-1]
+    if math.hypot(last_pt[0] - poly[-1][0], last_pt[1] - poly[-1][1]) > eps:
+        result.append((poly[-1], current_mile))
+
+    return result
+
+
+# `perpendicular_foot_point`
+# **功能**：给定点 A，向直线（不限线段）求垂足
+# - 输入：`seg_p0: Point`：线段起点
+# - 输入：`seg_p1: Point`：线段终点
+# - 输入：`A: Point`：外部点 A
+# - 输入：`eps: float`：浮点容差
+# - 输出：`Point`：垂足坐标
+def perpendicular_foot_point(seg_p0: Point, seg_p1: Point, A: Point, eps=1e-9) -> Point:
+    x0, y0 = seg_p0
+    x1, y1 = seg_p1
+    ax, ay = A
+    dx_seg = x1 - x0
+    dy_seg = y1 - y0
+    len_sq = dx_seg ** 2 + dy_seg ** 2
+    if len_sq < eps:
+        return (x0, y0)
+    t = ((ax - x0) * dx_seg + (ay - y0) * dy_seg) / len_sq
+    px = x0 + t * dx_seg
+    py = y0 + t * dy_seg
+    return (px, py)
+
+# `find_north_long_edge_and_inner_parallel_line`
+# **功能**：输入矩形四点，选出最长边；在两条长边中取更靠北侧的那条；再在矩形内部生成一条和该长边平行、距离为 distance 的线段，端点落在两条短边上
+# - 输入：`rect_verts: list[Point]`：矩形四个顶点，有序闭合
+# - 输入：`distance: float`：新线段到选中长边的垂直距离，d=0 返回长边本身；d>0 向矩形内部偏移
+# - 输入：`eps: float`：浮点容差，用来抵消浮点计算误差
+# - 输出：`Tuple[Point, Point]`：内部线段 A 的两个端点
+def find_north_long_edge_and_inner_parallel_line(rect_verts: List[Point], distance: float, eps=1) -> Tuple[Point, Point]:
+    if distance < -eps:
+        raise ValueError("distance 不能小于 0，只支持从北侧长边向矩形内部偏移")
+
+    edges = []
+    n = 4
+    for i in range(n):
+        p0 = rect_verts[i]
+        p1 = rect_verts[(i + 1) % n]
+        x0, y0 = p0
+        x1, y1 = p1
+        length = math.hypot(x1 - x0, y1 - y0)
+        mid_y = (y0 + y1) / 2.0
+        edges.append({"p0": p0, "p1": p1, "len": length, "mid_y": mid_y, "idx": i})
+
+    max_len = max(e["len"] for e in edges)
+    long_edges = [e for e in edges if math.isclose(e["len"], max_len, abs_tol=eps)]
+    if len(long_edges) != 2:
+        raise RuntimeError("输入不是矩形，无法找到两条等长长边")
+
+    target_edge = max(long_edges, key=lambda e: e["mid_y"])
+    opposite_long = [e for e in long_edges if e is not target_edge][0]
+    p0_e, p1_e = target_edge["p0"], target_edge["p1"]
+
+    foot = perpendicular_foot_point(p0_e, p1_e, opposite_long["p0"])
+    total_width = math.hypot(foot[0] - opposite_long["p0"][0], foot[1] - opposite_long["p0"][1])
+    d_actual = min(distance, total_width)
+
+    x0, y0 = p0_e
+    x1, y1 = p1_e
+    dx = x1 - x0
+    dy = y1 - y0
+    L = math.hypot(dx, dy)
+    if L < eps:
+        raise ValueError("长边长度不能接近0")
+
+    mid_e = ((x0 + x1) / 2, (y0 + y1) / 2)
+    # 矩形重心
+    cx = sum(p[0] for p in rect_verts) / 4.0
+    cy = sum(p[1] for p in rect_verts) / 4.0
+    dir_to_center = (cx - mid_e[0], cy - mid_e[1])
+
+    n1x, n1y = -dy / L, dx / L
+    n2x, n2y = dy / L, -dx / L
+    dot1 = dir_to_center[0] * n1x + dir_to_center[1] * n1y
+    inward_nx, inward_ny = (n1x, n1y) if dot1 > 0 else (n2x, n2y)
+
+    off_mid_x = mid_e[0] + inward_nx * d_actual
+    off_mid_y = mid_e[1] + inward_ny * d_actual
+    a = dy
+    b = -dx
+    c = -(a * off_mid_x + b * off_mid_y)
+
+    candidates = []
+    for e in edges:
+        s0, s1 = e["p0"], e["p1"]
+        xs0, ys0 = s0
+        xs1, ys1 = s1
+        as_ = ys1 - ys0
+        bs_ = xs0 - xs1
+        cs_ = -(as_ * xs0 + bs_ * ys0)
+        ip = line_intersect(a, b, c, as_, bs_, cs_, eps=eps)
+        if ip is not None and point_on_segment(ip, s0, s1, eps):
+            candidates.append(ip)
+
+    unique = []
+    for pt in candidates:
+        dup = any(math.hypot(pt[0] - u[0], pt[1] - u[1]) < eps for u in unique)
+        if not dup:
+            unique.append(pt)
+
+    if len(unique) != 2:
+        raise RuntimeError(f"偏移直线和矩形边界得到 {len(unique)} 个交点，预期 2 个。target_edge={target_edge}, total_width={total_width}, d_actual={d_actual}")
+    return unique[0], unique[1]
+
+
+# ===================ezdxf部分================================================
+
+# `add_rotated_text`
+# **功能**：在指定坐标点添加单行文字，文字逆时针旋转指定角度，支持多种基点对齐
+# - 输入：
+#   msp: Modelspace，dxf模型空间对象
+#   insert_pt: tuple[float, float]，文字对齐基点坐标（x，y，单位m）
+#   text_str: str，待写入文字内容
+#   angle_deg: float，逆时针旋转角度，单位：度，0度为水平向右
+#   height: float，文字高度，单位m
+#   align: TextEntityAlignment，对齐枚举，例如 LEFT、MIDDLE_CENTER、TOP_RIGHT
+# - 输出：Text，生成的单行文字对象
+def add_rotated_text(msp: Modelspace, insert_pt: tuple[float, float], text_str: str,
+                     angle_deg: float, height: float = 2.5, align: TextEntityAlignment = TextEntityAlignment.MIDDLE_CENTER) -> Text:
+    if angle_deg < 90:
+        pass
+    elif angle_deg < 180:
+        angle_deg = angle_deg -180
+
+    txt = msp.add_text(
+        text_str,
+        dxfattribs={
+            "height": height,
+            "rotation": angle_deg
+        }
+    )
+    txt.set_placement(insert_pt, align=align)
+    return txt
+
+
+# `read_mixed_coord_txt`
+# **功能**：读取文本，每行格式：x  y  val；自动判断是【6位整数在前 + 7位整数在后】还是【7位整数在前 + 6位整数在后】，同一文件只允许一种格式
+# - 输入：
+#   file_path: str，文件路径
+#   encoding: str，文本编码，默认 "utf-8"
+#   max_bad_lines: int，允许跳过的坏行上限，超过则抛出异常
+# - 输出：Tuple[pd.DataFrame, str, int]，df：包含 col1, col2, value 的数据表；flag："6first" / "7first"；bad_count：跳过的坏行数量
+def read_mixed_coord_txt(file_path: str, encoding: str = "utf-8", max_bad_lines: int = 10) -> Tuple[pd.DataFrame, str, int]:
+    # 匹配：整数部分为6位或7位，后面可以带小数
+    pat_6 = re.compile(r"^\s*(\d{6}(\.\d+)?)\s+(\d{7}(\.\d+)?)\s+([+-]?\d+(\.\d+)?)\s*$")
+    pat_7 = re.compile(r"^\s*(\d{7}(\.\d+)?)\s+(\d{6}(\.\d+)?)\s+([+-]?\d+(\.\d+)?)\s*$")
+
+    rows = []
+    mode = None
+    bad_count = 0
+
+    with open(file_path, "r", encoding=encoding) as f:
+        for line in f:
+            line = line.strip()
+            # 空行直接跳过
+            if not line:
+                continue
+
+            m6 = pat_6.match(line)
+            m7 = pat_7.match(line)
+
+            if not m6 and not m7:
+                bad_count += 1
+                if bad_count > max_bad_lines:
+                    raise ValueError(f"坏行数量超过上限 {max_bad_lines}，停止解析。最近坏行：{line}")
+                continue
+
+            if mode is None:
+                if m6:
+                    mode = "6first"
+                else:
+                    mode = "7first"
+
+            if mode == "6first":
+                if not m6:
+                    bad_count += 1
+                    if bad_count > max_bad_lines:
+                        raise ValueError(f"判定为6位在前，但该行不匹配，坏行超限：{line}")
+                    continue
+                c1 = float(m6.group(1))
+                c2 = float(m6.group(3))
+                try:
+                    val = float(m6.group(5))
+                except:
+                    val = pd.NA
+            else:
+                if not m7:
+                    bad_count += 1
+                    if bad_count > max_bad_lines:
+                        raise ValueError(f"判定为7位在前，但该行不匹配，坏行超限：{line}")
+                    continue
+                c1 = float(m7.group(1))
+                c2 = float(m7.group(3))
+                try:
+                    val = float(m7.group(5))
+                except:
+                    val = pd.NA
+
+
+            rows.append({"col1": c1, "col2": c2, "value": val})
+
+    if mode is None:
+        raise RuntimeError("文件内没有识别到有效数据行")
+
+    df = pd.DataFrame(rows)
+    return df, mode, bad_count
+
+# df, flag, bad = read_mixed_coord_txt("test.txt", max_bad_lines=5)
+# print("格式标记：", flag)
+# print("跳过坏行数量：", bad)
+# print(df.head())
+
+# `write_xyz_by_flag`
+# **功能**：将 DataFrame 写回 xyz 文本，控制输出顺序：6位在前("6first") / 7位在前("7first")
+# - 输入：
+#   df: pd.DataFrame，必须包含 col1、col2、value 三列
+#   out_path: str，输出文件路径
+#   flag: str，"6first" 表示 col1(6位整数部分)在前；"7first" 表示 col1(7位整数部分)在前
+#   encoding: str，输出编码，默认 "utf-8"
+#   fmt: str，数值格式化模板，按需调整小数位数
+# - 输出：无返回值，直接写入文件
+def write_xyz_by_flag(df: pd.DataFrame, out_path: str, flag: str, encoding: str = "utf-8", fmt: str = "%.6f") -> None:
+    if flag not in ("6first", "7first"):
+        raise ValueError('flag 只能是 "6first" 或 "7first"')
+    req_cols = {"col1", "col2", "value"}
+    if not req_cols.issubset(df.columns):
+        raise KeyError(f"df 缺少必要列，需要：{req_cols}")
+
+    lines = []
+
+    for _, row in df.iterrows():
+        c1 = row["col1"]
+        c1 = f"{c1:.2f}"
+        c2 = row["col2"]
+        c2 = f"{c2:.2f}"
+        val = row["value"]
+
+        if pd.isna(val):
+            val = "-"
+        else:
+            val = float(val)
+            val = f"{val:.2f}"
+
+        if flag == "6first":
+            # 6位在前：col1，col2，value
+            lines.append(c1 + ' ' + c2 + ' ' + str(val) + '\n')
+        else:
+            # 7位在前：交换两个坐标顺序输出 col2，col1，value
+            lines.append(c2 + ' ' + c1 + ' ' + str(val) + '\n')
+
+    f = open(out_path, "w", encoding=encoding)
+    f.writelines(lines)
+    f.close()
+
+
+# `write_xyz_to_dat`
+# **功能**：将 DataFrame 写回dat文本，控制输出顺序：6位在前("6first") / 7位在前("7first")
+# - 输入：
+#   df: pd.DataFrame，必须包含 col1、col2、value 三列
+#   out_path: str，输出文件路径
+#   flag: str，"6first" 表示 col1(6位整数部分)在前；"7first" 表示 col1(7位整数部分)在前
+#   encoding: str，输出编码，默认 "utf-8"
+#   fmt: str，数值格式化模板，按需调整小数位数
+# - 输出：无返回值，直接写入文件
+def write_xyz_to_dat(
+    df: pd.DataFrame,
+    out_path: str,
+    flag: str,
+    with_index: bool=True,
+    encoding: str = "utf-8",
+    fmt: str = "%.2f") -> None:
+
+    if flag not in ("6first", "7first"):
+        raise ValueError('flag 只能是 "6first" 或 "7first"')
+    req_cols = {"col1", "col2", "value"}
+    if not req_cols.issubset(df.columns):
+        raise KeyError(f"df 缺少必要列，需要：{req_cols}")
+
+    lines = []
+    index_number = 0
+
+    for _, row in df.iterrows():
+        c1 = str(round(row["col1"], 2))
+        c2 = str(round(row["col2"], 2))
+        val = row["value"]
+
+        if pd.isna(val):
+            val = "-"
+        else:
+            val = str(round(float(val), 2))
+
+        if with_index:
+            # 带标号输出
+            if flag == "6first":
+                # 6位在前：col1，col2，value
+                lines.append('P' + str(index_number) + ',,' + c1 + ',' + c2 + ',' + val + '\n')
+            else:
+                # 7位在前：col2，col1，value
+                lines.append('P' + str(index_number) + ',,' + c2 + ',' + c1 + ',' + val + '\n')
+        else:
+            # 不带标号输出
+            if flag == "6first":
+                # 6位在前：col1，col2，value
+                lines.append(c1 + ',' + c2 + ',' + val + '\n')
+            else:
+                # 7位在前：col2，col1，value
+                lines.append(c2 + ',' + c1 + ',' + val + '\n')
+        index_number += 1
+
+    f = open(out_path, "w", encoding=encoding)
+    print(out_path)
+    f.writelines(lines)
+    f.close()
+
+
+def transform_msp(msp, angle_a: float):
+    """
+    对已有的 modelspace 执行旋转+平移变换
+
+    Args:
+        msp: ezdxf.modelspace() 对象
+        angle_a: 已知角度 a (度)
+    """
+    # 1. 计算旋转角度（逆时针为正，顺时针为负）
+    if angle_a >= 90:
+        rot_angle_deg = 180 - angle_a  # 逆时针旋转 180-a
+    else:
+        rot_angle_deg = -angle_a  # 顺时针旋转 a
+
+    rot_angle_rad = math.radians(rot_angle_deg)
+    # print(f"旋转角度: {rot_angle_deg}°")
+
+    # 2. 绕原点旋转所有实体
+    rot_matrix = Matrix44.z_rotate(rot_angle_rad)
+    for entity in msp:
+        try:
+            entity.transform(rot_matrix)
+        except NotImplementedError:
+            print(f"  [警告] {entity.dxftype()} 不支持 transform，已跳过")
+
+    # 3. 计算旋转后的整体包围盒 → 外轮廓左下角
+    extents = bbox.extents(msp)
+    if not extents.has_data:
+        raise ValueError("无法计算包围盒，modelspace 可能为空")
+
+    min_x, min_y, _ = extents.extmin
+    # print(f"外轮廓左下角: ({min_x:.4f}, {min_y:.4f})")
+
+    # 4. 平移使左下角归零
+    trans_matrix = Matrix44.translate(-min_x, -min_y, 0)
+    for entity in msp:
+        try:
+            entity.transform(trans_matrix)
+        except NotImplementedError:
+            pass
