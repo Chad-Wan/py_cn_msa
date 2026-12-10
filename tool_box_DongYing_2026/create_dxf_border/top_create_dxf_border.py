@@ -8,10 +8,10 @@ from tool_box_DongYing_2026.basic_funcs import min_rotated_bbox_with_margin, sca
 from tool_box_DongYing_2026.basic_funcs import group_by_x, group_by_y, long_edge_angle_from_east, label_points_on_rect_edge, offset_parallel_rect
 from tool_box_DongYing_2026.basic_funcs import sample_polyline_by_distance_with_mileage, find_north_long_edge_and_inner_parallel_line
 from tool_box_DongYing_2026.basic_funcs import perpendicular_foot_point, add_rotated_text, build_polyline_segments_from_points, transform_msp, draw_normal_at_polyline_points
-from tool_box_DongYing_2026.basic_funcs import rect_short_edge_length
+from tool_box_DongYing_2026.basic_funcs import rect_short_edge_length, label_points_index_and_height
 import ezdxf
 from ezdxf.math import Vec2
-
+from pathlib import Path
 
 class SubWindowDxfBorder(QWidget, Ui_Form):
     def __init__(self):
@@ -22,6 +22,7 @@ class SubWindowDxfBorder(QWidget, Ui_Form):
         self.pushButton_create_border.clicked.connect(self.create_border)
         self.pushButton_info.clicked.connect(self.show_info)
         self.pushButton_browser_to_dat.clicked.connect(self.browser_to_dat)
+        self.comboBox_display_marker.addItems(['否', '是'])
 
         # 初始化dxf生成配置
         # 小图廓点边间距 300,控件名:lineEdit_A
@@ -40,6 +41,8 @@ class SubWindowDxfBorder(QWidget, Ui_Form):
 
         # 管线直径       0.5, 控件名: lineEdit_G
         self.pipeline_diameter = 0.5
+        # 是否标出点号水深,方便做检查,默认为否
+        self.comboBox_display_marker.setCurrentIndex(0)
 
 
     def show_info(self):
@@ -71,6 +74,8 @@ hi，
 
         # 管线直径       0.5, 控件名: lineEdit_G
         self.pipeline_diameter = float(self.lineEdit_G.text())
+        # 是否标记出标号水深方便做检查
+
 
 
     def browser_to_output_path(self):
@@ -85,11 +90,16 @@ hi，
 
     def create_border(self):
         self.update_configurations()
-        dat_file_path = self.lineEdit_qianpou_dat_path.text()
 
-        dxf_file_name = self.lineEdit_output_file_name.text().replace('.dxf', '') + '.dxf'
+        dat_file_path = Path(self.lineEdit_qianpou_dat_path.text())
+
+        dxf_file_name = self.lineEdit_output_file_name.text()
         if dxf_file_name == "":
             dxf_file_name = "水深路由母版.dxf"
+        else:
+            dxf_file_name = dxf_file_name.replace(".dxf", "") + ".dxf"
+
+
 
         output_folder = self.lineEdit_output_path.text()
         if os.path.exists(output_folder):
@@ -104,7 +114,7 @@ hi，
 
         points = []
         # 1. 读取所有路由点,存储为pandas
-        df_point_info, bad_cnt = read_dat_point_file(file_path=dat_file_path, max_bad_lines=20)
+        df_point_info, bad_cnt = read_dat_point_file(file_path=str(dat_file_path), max_bad_lines=20)
         # 2. 所有点提出来，做成[(x0, y0), (x1, y1), ...]形式?????????前七后六吗
         points_with_index = list(zip(df_point_info["point_index"], df_point_info["location_6"],
                                      df_point_info["location_7"], df_point_info['height']))
@@ -145,6 +155,9 @@ hi，
                 msp.add_lwpolyline(g['vertices'], close=False, dxfattribs={'layer': 'Border', 'color': 2})
             if g['type'] == 'super_thick':
                 msp.add_lwpolyline(g['vertices'], close=False, dxfattribs={'layer': 'Border', 'color': 1})
+        # 如果需要标出点号水深做检查,执行以下命令
+        if self.comboBox_display_marker.currentText() == '是':
+            label_points_index_and_height(msp=msp, points_with_index=points_with_index)
         # 2. 画出小图廓与中图廓，多段线
         msp.add_lwpolyline(small_border_points, close=True, dxfattribs={'layer': 'Border', 'color': 0})
         msp.add_lwpolyline(middle_border_points, close=True, dxfattribs={'layer': 'Border', 'color': 0})

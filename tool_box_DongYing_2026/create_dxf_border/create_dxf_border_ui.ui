@@ -166,6 +166,13 @@ QPushButton:pressed {
       <string>管线配置(米)</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_5" columnstretch="0,0">
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="lineEdit_G">
+        <property name="text">
+         <string>0.5</string>
+        </property>
+       </widget>
+      </item>
       <item row="1" column="0">
        <widget class="QLabel" name="label_12">
         <property name="text">
@@ -173,12 +180,16 @@ QPushButton:pressed {
         </property>
        </widget>
       </item>
-      <item row="1" column="1">
-       <widget class="QLineEdit" name="lineEdit_G">
+      <item row="2" column="0">
+       <widget class="QLabel" name="label_13">
         <property name="text">
-         <string>0.5</string>
+         <string>显示标号
+方便检查</string>
         </property>
        </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QComboBox" name="comboBox_display_marker"/>
       </item>
      </layout>
     </widget>

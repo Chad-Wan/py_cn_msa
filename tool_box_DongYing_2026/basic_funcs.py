@@ -1323,3 +1323,21 @@ def rect_short_edge_length(points):
         p2 = pts[(i + 1) % 4]
         dists.append(p1.distance(p2))
     return min(dists)
+
+# `label_points_index_and_height`
+# **功能**：遍历 points_with_index，以 (location_6, location_7) 为坐标，在 dxf 中标注 point_index 和 height
+# - 输入：`msp`：dxf 的 modelspace，用来新增文字
+# - 输入：`points_with_index`：zip 生成列表，每项格式 (point_index, location_6, location_7, height)
+# - 输入：`text_height: float`：CAD 文字高度，默认 2.5
+# - 输出：无返回值，直接在 msp 中添加 TEXT 实体
+def label_points_index_and_height(msp, points_with_index, text_height=2.5):
+    from ezdxf.math import Vec2
+    from ezdxf.entities.text import TextEntityAlignment
+
+    for idx, x, y, h_val in points_with_index:
+        pos = Vec2(x, y)
+        txt = f"{idx},\nH={h_val:.3f}"
+        text = msp.add_text(txt, dxfattribs={
+            "height": text_height,
+        })
+        text.set_placement(pos, align=TextEntityAlignment.LEFT)
