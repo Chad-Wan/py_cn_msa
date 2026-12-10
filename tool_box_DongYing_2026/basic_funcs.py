@@ -11,6 +11,7 @@ from ezdxf.enums import TextEntityAlignment
 import re
 from ezdxf.math import Matrix44
 from ezdxf import bbox
+from ezdxf.math import Vec2
 
 Point = Tuple[float, float]
 Segment = Tuple[Point, Point]
@@ -995,10 +996,11 @@ def add_rotated_text(msp: Modelspace, insert_pt: tuple[float, float], text_str: 
         text_str,
         dxfattribs={
             "height": height,
-            "rotation": angle_deg
+            "rotation": angle_deg,
+            "color": 3
         }
     )
-    txt.set_placement(insert_pt, align=align)
+    txt.set_placement(insert_pt, align=TextEntityAlignment.BOTTOM_CENTER)
     return txt
 
 
@@ -1177,7 +1179,7 @@ def write_xyz_to_dat(
         index_number += 1
 
     f = open(out_path, "w", encoding=encoding)
-    print(out_path)
+    # print(out_path)
     f.writelines(lines)
     f.close()
 
@@ -1222,3 +1224,102 @@ def transform_msp(msp, angle_a: float):
             entity.transform(trans_matrix)
         except NotImplementedError:
             pass
+
+# `draw_normal_at_polyline_points`
+# **功能**：按顺序点列构成多段线，在指定点位绘制法线；点位落在折点时绘制角分线
+# - 输入：`msp`：dxf 的 modelspace，用来新增直线
+# - 输入：`poly_pts: list[Point]`：构成多段线的顶点序列，按顺序相连，Point 为 (x,y)
+# - 输入：`points: list[Point]`：多段线上待绘制法线的点位列表，Point 为 (x,y)
+# - 输入：`total_len: float`：法线总长度，中点落在点位上，默认 10.0
+# - 输入：`eps: float`：浮点容差，单位和坐标一致，用于判断点重合、点在线段上
+# - 输出：无返回值，直接在 msp 中添加 LINE 实体
+def draw_normal_at_polyline_points(msp, poly_pts, points, total_len=10.0, eps=1e-8):
+    from ezdxf.math import Vec2
+    import math
+
+    def normalize(v: Vec2) -> Vec2:
+        l = v.magnitude
+        if l < 1e-12:
+            return Vec2(0, 0)
+        return v / l
+
+    def angle_bisector(dir_a: Vec2, dir_b: Vec2) -> Vec2:
+        a = normalize(dir_a)
+        b = normalize(dir_b)
+        return normalize(a + b)
+
+    verts = [Vec2(x, y) for x, y in poly_pts]
+    if len(verts) < 2:
+        return
+
+    half = total_len / 2.0
+
+    for pt in points:
+        p = Vec2(pt[0], pt[1])
+
+        is_vertex = False
+        vertex_idx = -1
+        for i, v in enumerate(verts):
+            if p.distance(v) < eps:
+                is_vertex = True
+                vertex_idx = i
+                break
+
+        if is_vertex:
+            i = vertex_idx
+            if i == 0:
+                v0 = verts[0]
+                v1 = verts[1]
+                tang = normalize(v1 - v0)
+                normal = Vec2(-tang.y, tang.x)
+            elif i == len(verts) - 1:
+                v0 = verts[-2]
+                v1 = verts[-1]
+                tang = normalize(v1 - v0)
+                normal = Vec2(-tang.y, tang.x)
+            else:
+                v_prev = verts[i - 1]
+                v_curr = verts[i]
+                v_next = verts[i + 1]
+                d1 = normalize(v_curr - v_prev)
+                d2 = normalize(v_next - v_curr)
+                bis = angle_bisector(d1, d2)
+                normal = Vec2(-bis.y, bis.x)
+        else:
+            seg_found = False
+            for j in range(len(verts) - 1):
+                s = verts[j]
+                e = verts[j + 1]
+                seg_vec = e - s
+                denom = seg_vec.dot(seg_vec)
+                if denom < 1e-12:
+                    continue
+                t = ((p - s).dot(seg_vec)) / denom
+                if 0 - eps <= t <= 1 + eps:
+                    tang = normalize(seg_vec)
+                    normal = Vec2(-tang.y, tang.x)
+                    seg_found = True
+                    break
+            if not seg_found:
+                continue
+
+        p_start = p + normal * half
+        p_end = p - normal * half
+        msp.add_line(p_start, p_end)
+
+# `rect_short_edge_length`
+# **功能**：由矩形4个顶点坐标，计算短边长度
+# - 输入：`points: list[Point]`：矩形四个顶点，Point 为 (x,y)，按顺序依次相连
+# - 输出：`float`：矩形短边长度
+def rect_short_edge_length(points):
+    from ezdxf.math import Vec2
+    if len(points) != 4:
+        raise ValueError("必须传入4个顶点")
+    pts = [Vec2(p) for p in points]
+    dists = []
+    # 依次计算四条边距离
+    for i in range(4):
+        p1 = pts[i]
+        p2 = pts[(i + 1) % 4]
+        dists.append(p1.distance(p2))
+    return min(dists)

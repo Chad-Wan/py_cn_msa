@@ -6,10 +6,8 @@ from tool_box_DongYing_2026_ui import Ui_MainWindow
 from create_dxf_border.top_create_dxf_border import SubWindowDxfBorder
 from elevation_dat_generation.top_elevation_dat_generation import SubWindowDatGeneration
 from xyz_to_dat.top_xyz_to_dat import SubWindowXYZ2Dat
+from dat_to_dxf.top_dat_to_dxf import SubWindowDat2Dxf
 
-from field_collection_record_sheet.top_field_collection_recording_sheet_export import FC_RecordWindow
-from caris_time_converter.top_caris_time_converter import SubWindowTimeConverter
-from dxf_analysis_and_create.top_dxf_analysis_and_creation import SubWindowDxfRW
 
 class TopWindow(QMainWindow, Ui_MainWindow):
     def __init__(self):
@@ -20,9 +18,21 @@ class TopWindow(QMainWindow, Ui_MainWindow):
         self.pushButton_create_cad_border.clicked.connect(self.show_create_cad_border)
         self.pushButton_dat_gen.clicked.connect(self.show_elevation_dat_gen)
         self.pushButton_xyz2dat.clicked.connect(self.show_xyz_to_dat)
+        self.pushButton_dat2dxf.clicked.connect(self.show_dat_to_dxf)
 
+        self.action_info.triggered.connect(self.show_info)
 
-
+    def show_info(self):
+        text = '''
+hi，
+    请参考“管缆工具箱说明书.pdf”。
+    或者直接喊我。
+                '''
+        QMessageBox.information(
+            None,
+            "info",
+            text
+        )
 
     def show_create_cad_border(self):
         self.sub_window_1 = SubWindowDxfBorder()
@@ -35,6 +45,10 @@ class TopWindow(QMainWindow, Ui_MainWindow):
     def show_xyz_to_dat(self):
         self.sub_window_3 = SubWindowXYZ2Dat()
         self.sub_window_3.show()
+
+    def show_dat_to_dxf(self):
+        self.sub_window_4 = SubWindowDat2Dxf()
+        self.sub_window_4.show()
 
 
 if __name__ == "__main__":

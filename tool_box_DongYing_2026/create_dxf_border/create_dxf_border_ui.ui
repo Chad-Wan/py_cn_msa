@@ -6,15 +6,71 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>568</width>
-    <height>342</height>
+    <width>657</width>
+    <height>443</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>生成水深图/路由图母版 by Mr.Wan</string>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout">
-   <item>
+  <layout class="QGridLayout" name="gridLayout_3" columnstretch="1,1,1">
+   <item row="1" column="1">
+    <widget class="QGroupBox" name="groupBox_3">
+     <property name="font">
+      <font>
+       <pointsize>12</pointsize>
+      </font>
+     </property>
+     <property name="title">
+      <string>管线标记配置(米)</string>
+     </property>
+     <layout class="QGridLayout" name="gridLayout_4" columnstretch="0,0">
+      <item row="3" column="0">
+       <widget class="QLabel" name="label_6">
+        <property name="text">
+         <string>标记线编号字号</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="label_10">
+        <property name="text">
+         <string>延管线标记间距</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QLineEdit" name="lineEdit_F">
+        <property name="text">
+         <string>4</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="lineEdit_D">
+        <property name="text">
+         <string>200</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="label_11">
+        <property name="text">
+         <string>标记线平均长度</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QLineEdit" name="lineEdit_E">
+        <property name="text">
+         <string>150</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item row="0" column="0">
     <widget class="QPushButton" name="pushButton_info">
      <property name="font">
       <font>
@@ -43,7 +99,91 @@ QPushButton:pressed {
      </property>
     </widget>
    </item>
-   <item>
+   <item row="1" column="0">
+    <widget class="QGroupBox" name="groupBox_2">
+     <property name="font">
+      <font>
+       <pointsize>12</pointsize>
+      </font>
+     </property>
+     <property name="title">
+      <string>图廓配置(米)</string>
+     </property>
+     <layout class="QGridLayout" name="gridLayout_2" columnstretch="0,0">
+      <item row="3" column="0">
+       <widget class="QLabel" name="label_5">
+        <property name="text">
+         <string>经纬线网格边长</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="label">
+        <property name="text">
+         <string>小图廓点边距</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QLineEdit" name="lineEdit_C">
+        <property name="text">
+         <string>200</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="lineEdit_A">
+        <property name="text">
+         <string>300</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="label_4">
+        <property name="text">
+         <string>大图廓短边宽度</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QLineEdit" name="lineEdit_B">
+        <property name="text">
+         <string>848</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item row="1" column="2">
+    <widget class="QGroupBox" name="groupBox_4">
+     <property name="font">
+      <font>
+       <pointsize>12</pointsize>
+      </font>
+     </property>
+     <property name="title">
+      <string>管线配置(米)</string>
+     </property>
+     <layout class="QGridLayout" name="gridLayout_5" columnstretch="0,0">
+      <item row="1" column="0">
+       <widget class="QLabel" name="label_12">
+        <property name="text">
+         <string>管线直径</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="lineEdit_G">
+        <property name="text">
+         <string>0.5</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item row="2" column="0" colspan="3">
     <widget class="QGroupBox" name="groupBox">
      <property name="font">
       <font>
@@ -129,35 +269,6 @@ QPushButton:pressed {
         </property>
        </widget>
       </item>
-      <item row="4" column="2" colspan="3">
-       <widget class="QPushButton" name="pushButton_create_border">
-        <property name="font">
-         <font>
-          <pointsize>12</pointsize>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QPushButton {
-    background-color: rgb(220,220,220);
-    color: #222222;
-    border: 1px solid rgb(140,140,140);
-    padding: 4px;
-    border-radius: 4px;  /* 圆角，0=直角 */
-}
-QPushButton:hover {
-    background-color: rgb(230,230,230);
-    border:1px solid rgb(100,100,100); /* hover时边框变深 */
-}
-QPushButton:pressed {
-    background-color: rgb(200,200,200);
-    border:1px solid rgb(70,70,70);
-}</string>
-        </property>
-        <property name="text">
-         <string>创建CAD DXF</string>
-        </property>
-       </widget>
-      </item>
       <item row="3" column="1" colspan="3">
        <widget class="QLineEdit" name="lineEdit_output_file_name">
         <property name="placeholderText">
@@ -190,6 +301,35 @@ QPushButton:pressed {
        <widget class="QLabel" name="label_8">
         <property name="text">
          <string>文件名:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="0" colspan="5">
+       <widget class="QPushButton" name="pushButton_create_border">
+        <property name="font">
+         <font>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+    background-color: rgb(220,220,220);
+    color: #222222;
+    border: 1px solid rgb(140,140,140);
+    padding: 4px;
+    border-radius: 4px;  /* 圆角，0=直角 */
+}
+QPushButton:hover {
+    background-color: rgb(230,230,230);
+    border:1px solid rgb(100,100,100); /* hover时边框变深 */
+}
+QPushButton:pressed {
+    background-color: rgb(200,200,200);
+    border:1px solid rgb(70,70,70);
+}</string>
+        </property>
+        <property name="text">
+         <string>创建CAD DXF母版</string>
         </property>
        </widget>
       </item>

@@ -7,11 +7,11 @@
     <x>0</x>
     <y>0</y>
     <width>481</width>
-    <height>325</height>
+    <height>342</height>
    </rect>
   </property>
   <property name="windowTitle">
-   <string>管缆工具箱 V1.0 by Mr.Wan</string>
+   <string>管缆工具箱 V1.3 by Mr.Wan</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout">
@@ -54,41 +54,32 @@ QPushButton:pressed {
 }</string>
          </property>
          <property name="text">
-          <string>生成水深/路由图母版</string>
+          <string>生成水深/路由图
+dxf母版</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="pushButton_create_cad_border_2">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
          <property name="font">
           <font>
            <pointsize>16</pointsize>
           </font>
          </property>
          <property name="styleSheet">
-          <string notr="true">QPushButton {
-    background-color: rgb(220,220,220);
-    color: #222222;
-    border: 1px solid rgb(140,140,140);
-    padding: 4px;
-    border-radius: 4px;  /* 圆角，0=直角 */
-}
-QPushButton:hover {
-    background-color: rgb(230,230,230);
-    border:1px solid rgb(100,100,100); /* hover时边框变深 */
-}
-QPushButton:pressed {
-    background-color: rgb(200,200,200);
-    border:1px solid rgb(70,70,70);
-}</string>
+          <string notr="true"/>
          </property>
          <property name="text">
-          <string>生成断面图母版</string>
+          <string>生成断面图
+dxf母版</string>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="pushButton_create_cad_border_3">
+        <widget class="QPushButton" name="pushButton_dat2dxf">
          <property name="font">
           <font>
            <pointsize>16</pointsize>
@@ -229,12 +220,12 @@ QPushButton:pressed {
     <property name="title">
      <string>帮助/说明</string>
     </property>
-    <addaction name="action"/>
+    <addaction name="action_info"/>
    </widget>
    <addaction name="menu"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
-  <action name="action">
+  <action name="action_info">
    <property name="text">
     <string>管缆工具箱说明书</string>
    </property>

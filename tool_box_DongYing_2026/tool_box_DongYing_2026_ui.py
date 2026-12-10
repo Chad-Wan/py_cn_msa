@@ -24,9 +24,9 @@ class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(481, 325)
-        self.action = QAction(MainWindow)
-        self.action.setObjectName(u"action")
+        MainWindow.resize(481, 342)
+        self.action_info = QAction(MainWindow)
+        self.action_info.setObjectName(u"action_info")
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.gridLayout = QGridLayout(self.centralwidget)
@@ -62,29 +62,16 @@ class Ui_MainWindow(object):
 
         self.pushButton_create_cad_border_2 = QPushButton(self.groupBox)
         self.pushButton_create_cad_border_2.setObjectName(u"pushButton_create_cad_border_2")
+        self.pushButton_create_cad_border_2.setEnabled(False)
         self.pushButton_create_cad_border_2.setFont(font)
-        self.pushButton_create_cad_border_2.setStyleSheet(u"QPushButton {\n"
-"    background-color: rgb(220,220,220);\n"
-"    color: #222222;\n"
-"    border: 1px solid rgb(140,140,140);\n"
-"    padding: 4px;\n"
-"    border-radius: 4px;  /* \u5706\u89d2\uff0c0=\u76f4\u89d2 */\n"
-"}\n"
-"QPushButton:hover {\n"
-"    background-color: rgb(230,230,230);\n"
-"    border:1px solid rgb(100,100,100); /* hover\u65f6\u8fb9\u6846\u53d8\u6df1 */\n"
-"}\n"
-"QPushButton:pressed {\n"
-"    background-color: rgb(200,200,200);\n"
-"    border:1px solid rgb(70,70,70);\n"
-"}")
+        self.pushButton_create_cad_border_2.setStyleSheet(u"")
 
         self.verticalLayout.addWidget(self.pushButton_create_cad_border_2)
 
-        self.pushButton_create_cad_border_3 = QPushButton(self.groupBox)
-        self.pushButton_create_cad_border_3.setObjectName(u"pushButton_create_cad_border_3")
-        self.pushButton_create_cad_border_3.setFont(font)
-        self.pushButton_create_cad_border_3.setStyleSheet(u"QPushButton {\n"
+        self.pushButton_dat2dxf = QPushButton(self.groupBox)
+        self.pushButton_dat2dxf.setObjectName(u"pushButton_dat2dxf")
+        self.pushButton_dat2dxf.setFont(font)
+        self.pushButton_dat2dxf.setStyleSheet(u"QPushButton {\n"
 "    background-color: rgb(220,220,220);\n"
 "    color: #222222;\n"
 "    border: 1px solid rgb(140,140,140);\n"
@@ -100,7 +87,7 @@ class Ui_MainWindow(object):
 "    border:1px solid rgb(70,70,70);\n"
 "}")
 
-        self.verticalLayout.addWidget(self.pushButton_create_cad_border_3)
+        self.verticalLayout.addWidget(self.pushButton_dat2dxf)
 
         self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
@@ -175,7 +162,7 @@ class Ui_MainWindow(object):
         MainWindow.setStatusBar(self.statusbar)
 
         self.menubar.addAction(self.menu.menuAction())
-        self.menu.addAction(self.action)
+        self.menu.addAction(self.action_info)
 
         self.retranslateUi(MainWindow)
 
@@ -183,12 +170,14 @@ class Ui_MainWindow(object):
     # setupUi
 
     def retranslateUi(self, MainWindow):
-        MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"\u7ba1\u7f06\u5de5\u5177\u7bb1 V1.0 by Mr.Wan", None))
-        self.action.setText(QCoreApplication.translate("MainWindow", u"\u7ba1\u7f06\u5de5\u5177\u7bb1\u8bf4\u660e\u4e66", None))
+        MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"\u7ba1\u7f06\u5de5\u5177\u7bb1 V1.3 by Mr.Wan", None))
+        self.action_info.setText(QCoreApplication.translate("MainWindow", u"\u7ba1\u7f06\u5de5\u5177\u7bb1\u8bf4\u660e\u4e66", None))
         self.groupBox.setTitle(QCoreApplication.translate("MainWindow", u"cad \u76f8\u5173", None))
-        self.pushButton_create_cad_border.setText(QCoreApplication.translate("MainWindow", u"\u751f\u6210\u6c34\u6df1/\u8def\u7531\u56fe\u6bcd\u7248", None))
-        self.pushButton_create_cad_border_2.setText(QCoreApplication.translate("MainWindow", u"\u751f\u6210\u65ad\u9762\u56fe\u6bcd\u7248", None))
-        self.pushButton_create_cad_border_3.setText(QCoreApplication.translate("MainWindow", u"dat\u8f6cdxf", None))
+        self.pushButton_create_cad_border.setText(QCoreApplication.translate("MainWindow", u"\u751f\u6210\u6c34\u6df1/\u8def\u7531\u56fe\n"
+"dxf\u6bcd\u7248", None))
+        self.pushButton_create_cad_border_2.setText(QCoreApplication.translate("MainWindow", u"\u751f\u6210\u65ad\u9762\u56fe\n"
+"dxf\u6bcd\u7248", None))
+        self.pushButton_dat2dxf.setText(QCoreApplication.translate("MainWindow", u"dat\u8f6cdxf", None))
         self.groupBox_2.setTitle(QCoreApplication.translate("MainWindow", u"\u6570\u636e\u5904\u7406", None))
         self.pushButton_xyz2dat.setText(QCoreApplication.translate("MainWindow", u"XYZ\u8f6cdat", None))
         self.pushButton_dat_gen.setText(QCoreApplication.translate("MainWindow", u"\u751f\u6210\n"

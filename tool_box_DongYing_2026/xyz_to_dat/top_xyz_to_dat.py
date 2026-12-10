@@ -4,6 +4,7 @@ import pandas as pd
 import os
 from tool_box_DongYing_2026.basic_funcs import browser_to_folder, browser_to_file, read_mixed_coord_txt, write_xyz_by_flag, write_xyz_to_dat
 import ezdxf
+from pathlib import Path
 
 
 class SubWindowXYZ2Dat(QWidget, Ui_Form):
@@ -34,8 +35,8 @@ class SubWindowXYZ2Dat(QWidget, Ui_Form):
             self.lineEdit_output_folder.setText(file_folder_path)
 
     def conv6first(self):
-        xyz_path = self.lineEdit_xyz_path.text()
-        file_path = os.path.join(self.lineEdit_output_folder.text(), xyz_path.split("\\")[-1].split(".")[0] + "_new.xyz")
+        xyz_path = Path(self.lineEdit_xyz_path.text())
+        file_path = os.path.join(self.lineEdit_output_folder.text(), xyz_path.stem + "_new.xyz")
 
         # 偏移量获取，北7东6原则
         north_offset = float(self.lineEdit_offset_7.text())
@@ -52,7 +53,7 @@ class SubWindowXYZ2Dat(QWidget, Ui_Form):
         else:
             with_index = True
 
-        df, flag, bad = read_mixed_coord_txt(file_path=xyz_path, max_bad_lines=5)
+        df, flag, bad = read_mixed_coord_txt(file_path=str(xyz_path), max_bad_lines=5)
 
         # 偏移量处理
         print(df)
@@ -107,11 +108,8 @@ class SubWindowXYZ2Dat(QWidget, Ui_Form):
         )
 
     def conv7first(self):
-        xyz_path = self.lineEdit_xyz_path.text()
-        file_path = os.path.join(
-            self.lineEdit_output_folder.text(),
-            xyz_path.split("\\")[-1].split(".")[0] + "_new.xyz"
-        )
+        xyz_path = Path(self.lineEdit_xyz_path.text())
+        file_path = os.path.join(self.lineEdit_output_folder.text(), xyz_path.stem + "_new.xyz")
 
         # 偏移量获取，北7东6原则
         north_offset = float(self.lineEdit_offset_7.text())
@@ -128,7 +126,7 @@ class SubWindowXYZ2Dat(QWidget, Ui_Form):
         else:
             with_index = True
 
-        df, flag, bad = read_mixed_coord_txt(file_path=xyz_path, max_bad_lines=5)
+        df, flag, bad = read_mixed_coord_txt(file_path=str(xyz_path), max_bad_lines=5)
 
         # 偏移量处理
         print(df)
@@ -183,7 +181,7 @@ class SubWindowXYZ2Dat(QWidget, Ui_Form):
         )
 
     def conv2dat(self):
-        xyz_path = self.lineEdit_xyz_path.text()
+        xyz_path = Path(self.lineEdit_xyz_path.text())
         # 偏移量获取，北7东6原则
         north_offset = float(self.lineEdit_offset_7.text())
         east_offset = float(self.lineEdit_offset_6.text())
@@ -199,10 +197,10 @@ class SubWindowXYZ2Dat(QWidget, Ui_Form):
         else:
             with_index = True
 
-        df, flag, bad = read_mixed_coord_txt(file_path=xyz_path, max_bad_lines=5)
+        df, flag, bad = read_mixed_coord_txt(file_path=str(xyz_path), max_bad_lines=5)
 
         # 偏移量处理
-        print(df)
+        # print(df)
         if flag == "6first":
             df['col1'] = df['col1'] + east_offset
             df['col2'] = df['col2'] + north_offset
@@ -215,7 +213,7 @@ class SubWindowXYZ2Dat(QWidget, Ui_Form):
         if inv_z:
             df['value'] = 0 - df['value']
 
-        file_path = os.path.join(self.lineEdit_output_folder.text(), xyz_path.split("\\")[-1].split(".")[0] + ".dat")
+        file_path = os.path.join(self.lineEdit_output_folder.text(), xyz_path.stem + ".dat")
         # print(file_path)
 
         write_xyz_to_dat(
