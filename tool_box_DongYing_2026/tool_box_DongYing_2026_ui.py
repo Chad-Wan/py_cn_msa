@@ -213,7 +213,7 @@ class Ui_MainWindow(object):
     # setupUi
 
     def retranslateUi(self, MainWindow):
-        MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"\u7ba1\u7f06\u5de5\u5177\u7bb1 V1.3 by Mr.Wan", None))
+        MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"\u7ba1\u7f06\u5de5\u5177\u7bb1 V1.5 by Mr.Wan", None))
         self.action_info.setText(QCoreApplication.translate("MainWindow", u"\u7ba1\u7f06\u5de5\u5177\u7bb1\u8bf4\u660e\u4e66", None))
         self.groupBox.setTitle(QCoreApplication.translate("MainWindow", u"cad \u76f8\u5173", None))
         self.pushButton_create_cad_border.setText(QCoreApplication.translate("MainWindow", u"\u751f\u6210\u6c34\u6df1/\u8def\u7531\u56fe\n"

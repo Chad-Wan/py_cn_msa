@@ -169,7 +169,7 @@ class Ui_Form(object):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"\u751f\u6210\u65ad\u9762\u56fedxf\u6a21\u677f by Mr.Wan", None))
         self.groupBox.setTitle(QCoreApplication.translate("Form", u"\u751f\u6210\u65ad\u9762\u56fedxf\u6bcd\u7248", None))
         self.lineEdit_qianpou_dat_path.setPlaceholderText(QCoreApplication.translate("Form", u"\u5fc5\u586b", None))
-        self.label_2.setText(QCoreApplication.translate("Form", u"\u7ba1\u7f06\u57cb\u6df1dat\u6587\u4ef6\uff1a", None))
+        self.label_2.setText(QCoreApplication.translate("Form", u"\u7ba1\u9876\u6807\u9ad8dat\u6587\u4ef6\uff1a", None))
         self.pushButton_browser_to_haidibiaogao_dat.setText(QCoreApplication.translate("Form", u"\u6d4f\u89c8", None))
         self.pushButton_browser_to_output_path.setText(QCoreApplication.translate("Form", u"\u6d4f\u89c8", None))
         self.lineEdit_haidibiaogao_dat_path.setPlaceholderText(QCoreApplication.translate("Form", u"\u5fc5\u586b", None))

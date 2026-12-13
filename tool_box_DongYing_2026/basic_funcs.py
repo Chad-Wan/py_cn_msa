@@ -9,9 +9,13 @@ from ezdxf.entities import Text
 from ezdxf.layouts import Modelspace
 from ezdxf.enums import TextEntityAlignment
 import re
+import ezdxf
 from ezdxf.math import Matrix44
 from ezdxf import bbox
 from ezdxf.math import Vec2
+from ezdxf.addons import Importer
+from ezdxf import transform as ezdxf_transform
+from pathlib import Path
 
 Point = Tuple[float, float]
 Segment = Tuple[Point, Point]
@@ -1530,3 +1534,131 @@ def draw_mileage_height_grid(msp, path_list, cell_w=50,
         # 左边线标注：0.0m, -20.0m, -40.0m...
         msp.add_text(f"{y/10:.1f}m", dxfattribs={"height": text_h}).set_placement(Vec2(-text_h*0.5, y), align=TextEntityAlignment.MIDDLE_RIGHT)
         y -= cell_h
+
+# `import_rotate_and_shift_dxf_to_msp`
+# **功能**：读取外部 dxf 文件，以 (0,0) 为中心逆时针旋转指定角度（单位度），再平移指定 xy 偏移，复制追加到当前 msp
+# - 输入：
+#   target_msp: ezdxf.modelspace.Modelspace，目标当前工作空间
+#   external_dxf_path: str，外部 dxf 文件路径
+#   rotate_deg: float，逆时针旋转角度（°），旋转中心 (0, 0)
+#   shift_xy: Tuple[float, float]，(dx, dy) 平移量
+# - 输出：None
+def import_rotate_and_shift_dxf_to_msp(
+    target_msp,
+    external_dxf_path: str,
+    rotate_deg: float,
+    shift_xy: Tuple[float, float]
+) -> None:
+    """
+    读取外部 dxf 文件，以 (0,0) 为中心逆时针旋转指定角度（单位度），
+    再平移指定 xy 偏移，复制追加到当前 msp。
+    """
+    source_doc = ezdxf.readfile(external_dxf_path)
+    target_doc = target_msp.doc
+
+    # 构造变换矩阵：先旋转（绕Z轴逆时针），再平移
+    # Matrix44.chain 从左到右依次应用变换
+    m = Matrix44.chain(
+        Matrix44.z_rotate(math.radians(rotate_deg)),
+        Matrix44.translate(shift_xy[0], shift_xy[1], 0)
+    )
+
+    # 使用 Importer 处理资源依赖（图层、线型、块定义等）
+    importer = Importer(source_doc, target_doc)
+
+    # 记录导入前 target_msp 的实体数量
+    entity_count_before = len(target_msp)
+
+    # 将源 modelspace 的所有实体导入到 target_msp
+    importer.import_modelspace(target_msp)
+    importer.finalize()  # 必须调用，确保块定义等依赖项被完整导入
+
+    # 获取新导入的实体（即 target_msp 中超出原有数量的部分）
+    # ezdxf 的 Layout 是有序的，新实体追加在末尾
+    all_entities = list(target_msp)
+    new_entities = all_entities[entity_count_before:]
+
+    # 对新导入的实体就地应用变换矩阵
+    ezdxf_transform.inplace(new_entities, m=m)
+
+# `get_east_short_edge_north_point`
+# **功能**：输入矩形四个顶点，找出两条短边，选出中点x更大（整体更靠东侧）的短边，返回该短边上靠北的端点
+# - 输入：rect_verts: List[Point]，矩形四点，x东、y北
+# - 输出：Point，目标点
+def get_east_short_edge_north_point(rect_verts: List[Point]) -> Point:
+    if len(rect_verts) != 4:
+        raise ValueError("必须传入4个顶点")
+
+    edges = []
+    for i in range(4):
+        p0 = rect_verts[i]
+        p1 = rect_verts[(i + 1) % 4]
+        dx = p1[0] - p0[0]
+        dy = p1[1] - p0[1]
+        L = math.hypot(dx, dy)
+        edges.append((p0, p1, L))
+
+    # 区分短边
+    edges.sort(key=lambda e: e[2])
+    short_len = edges[0][2]
+    short_edges = [e for e in edges if abs(e[2] - short_len) < 1e-2]
+    if len(short_edges) != 2:
+        raise ValueError("输入不是标准矩形，识别不到两条短边")
+
+    # 按短边中点x判断：中点x更大 = 整体更靠东侧
+    def edge_mid_x(e):
+        p0, p1, _ = e
+        return (p0[0] + p1[0]) / 2.0
+
+    east_short_edge = max(short_edges, key=edge_mid_x)
+    p0, p1, _ = east_short_edge
+
+    # 选y更大，靠北侧端点
+    return p0 if p0[1] > p1[1] else p1
+
+def get_west_short_edge_north_point(rect_verts: List[Point]) -> Point:
+    if len(rect_verts) != 4:
+        raise ValueError("必须传入4个顶点")
+
+    edges = []
+    for i in range(4):
+        p0 = rect_verts[i]
+        p1 = rect_verts[(i + 1) % 4]
+        dx = p1[0] - p0[0]
+        dy = p1[1] - p0[1]
+        L = math.hypot(dx, dy)
+        edges.append((p0, p1, L))
+
+    edges.sort(key=lambda e: e[2])
+    short_len = edges[0][2]
+    short_edges = [e for e in edges if abs(e[2] - short_len) < 1e-2]
+    if len(short_edges) != 2:
+        raise ValueError("输入不是标准矩形，识别不到两条短边")
+
+    def edge_mid_x(e):
+        p0, p1, _ = e
+        return (p0[0] + p1[0]) / 2.0
+
+    west_short_edge = min(short_edges, key=edge_mid_x)
+    p0, p1, _ = west_short_edge
+    return p0 if p0[1] > p1[1] else p1
+
+
+# `replace_placeholder_to_temp`
+# **功能**：读取指定文件，将内容中 "pic_name_placeholder" 替换为输入字符串，输出到名为 _new.dxf 的文本文件
+# - 输入：
+#   file_path: str，原始文件路径
+#   replace_str: str，用于替换占位符的字符串
+# - 输出：返回新文件路径
+def replace_placeholder_to_temp(file_path: str, replace_str: str):
+    file_path_class = Path(file_path)
+    with open(str(file_path_class), "r", encoding="utf-8") as f_in:
+        content = f_in.read()
+
+    new_content = content.replace("pic_name_placeholder", replace_str)
+
+    new_file = os.path.join(str(file_path_class.parent), file_path_class.stem + '_new.dxf')
+    with open(new_file, "w", encoding="utf-8") as f_out:
+        f_out.write(new_content)
+
+    return new_file

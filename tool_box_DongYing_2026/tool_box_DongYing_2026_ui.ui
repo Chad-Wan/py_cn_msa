@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>管缆工具箱 V1.3 by Mr.Wan</string>
+   <string>管缆工具箱 V1.5 by Mr.Wan</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout">

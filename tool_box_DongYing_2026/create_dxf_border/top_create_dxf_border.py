@@ -1,14 +1,15 @@
+from gc import set_debug
 
 from PySide6.QtWidgets import QApplication, QWidget, QFileDialog, QMessageBox
 from .create_dxf_border_ui import Ui_Form
 import math
 import os
 from tool_box_DongYing_2026.basic_funcs import browser_to_file, browser_to_folder, read_dat_point_file
-from tool_box_DongYing_2026.basic_funcs import min_rotated_bbox_with_margin, scale_similar_rect, grid_intersect_rotated_rect
+from tool_box_DongYing_2026.basic_funcs import min_rotated_bbox_with_margin, scale_similar_rect, grid_intersect_rotated_rect, replace_placeholder_to_temp
 from tool_box_DongYing_2026.basic_funcs import group_by_x, group_by_y, long_edge_angle_from_east, label_points_on_rect_edge, offset_parallel_rect
 from tool_box_DongYing_2026.basic_funcs import sample_polyline_by_distance_with_mileage, find_north_long_edge_and_inner_parallel_line
 from tool_box_DongYing_2026.basic_funcs import perpendicular_foot_point, add_rotated_text, build_polyline_segments_from_points, transform_msp, draw_normal_at_polyline_points
-from tool_box_DongYing_2026.basic_funcs import rect_short_edge_length, label_points_index_and_height
+from tool_box_DongYing_2026.basic_funcs import rect_short_edge_length, label_points_index_and_height, import_rotate_and_shift_dxf_to_msp, get_east_short_edge_north_point, get_west_short_edge_north_point
 import ezdxf
 from ezdxf.math import Vec2
 from pathlib import Path
@@ -44,6 +45,9 @@ class SubWindowDxfBorder(QWidget, Ui_Form):
         # 是否标出点号水深,方便做检查,默认为否
         self.comboBox_display_marker.setCurrentIndex(0)
 
+        # 图幅名称
+        self.pic_name = ''
+
 
     def show_info(self):
         text = '''
@@ -74,7 +78,9 @@ hi，
 
         # 管线直径       0.5, 控件名: lineEdit_G
         self.pipeline_diameter = float(self.lineEdit_G.text())
-        # 是否标记出标号水深方便做检查
+
+        # 图幅名称
+        self.pic_name = self.lineEdit_pic_title.text()
 
 
 
@@ -213,8 +219,80 @@ hi，
                 angle_deg=angle,
                 height=self.marker_height)
 
-        # 8. 下条函数负责把图形摆正，当前为注释状态
+        # 8. 下条函数负责把图形摆正,并把图形移动回原点
         # transform_msp(msp, angle)
+
+        # 9. 调入图例和指北针
+        rotation_valid = True
+        # 计算指北针旋转角度
+        if angle<90:
+            rotate_angle = angle
+        elif 90 < angle < 180:
+            rotate_angle = angle-180
+        else:
+            rotate_angle = angle
+            rotation_valid = False
+            QMessageBox.information(
+                None,
+                "警告",
+                "原生图廓角度为90度,\n在数学上旋转方向不是唯一解,请手动添加指北针和图例!"
+            )
+
+        if rotation_valid:
+            # print(large_border_points)
+            pt0_east_on_large_border = get_east_short_edge_north_point(large_border_points)
+            pt1_east_on_middle_border = get_east_short_edge_north_point(middle_border_points)
+            target_point = ((pt0_east_on_large_border[0]+pt1_east_on_middle_border[0])/2, (pt0_east_on_large_border[1]+pt1_east_on_middle_border[1])/2)
+
+            set_debug = False
+            if set_debug:
+                north_pointer = 'C:/Users/wan/Documents/DongYing_proj/software/指北针.dxf'
+                pic_demo = 'C:/Users/wan/Documents/DongYing_proj/software/水深路由图例.dxf'
+                title_demo = 'C:/Users/wan/Documents/DongYing_proj/software/标题.dxf'
+            else:
+                north_pointer = './指北针.dxf'
+                pic_demo = './水深路由图例.dxf'
+                title_demo = './标题.dxf'
+
+            # =======================调试用代码============================
+            import_rotate_and_shift_dxf_to_msp(
+                target_msp=msp,
+                external_dxf_path=north_pointer,
+                rotate_deg=0,
+                shift_xy=target_point
+            )
+
+            new_dxf = replace_placeholder_to_temp(pic_demo, self.pic_name)
+            import_rotate_and_shift_dxf_to_msp(
+                target_msp=msp,
+                external_dxf_path=new_dxf,
+                rotate_deg=rotate_angle,
+                shift_xy=pt0_east_on_large_border
+            )
+            p = Path(new_dxf)
+            p.unlink()
+
+
+            # =======================调试用代码============================
+
+            # 添加小图廓上方标题
+            pt0_west_on_large_border = get_west_short_edge_north_point(large_border_points)
+            pt1_west_on_middle_border = get_west_short_edge_north_point(middle_border_points)
+            # 计算小图廓上方标题中心位置
+            title_center_point = (
+                (pt0_east_on_large_border[0] + pt1_east_on_middle_border[0] + pt0_west_on_large_border[0] + pt1_west_on_middle_border[0]) / 4,
+                (pt0_east_on_large_border[1] + pt1_east_on_middle_border[1] + pt0_west_on_large_border[1] + pt1_west_on_middle_border[1]) / 4
+            )
+
+            new_dxf = replace_placeholder_to_temp(title_demo, self.pic_name)
+            import_rotate_and_shift_dxf_to_msp(
+                target_msp=msp,
+                external_dxf_path=new_dxf,
+                rotate_deg=rotate_angle,
+                shift_xy=title_center_point
+            )
+            p = Path(new_dxf)
+            p.unlink()
 
 
         # 保存为 DXF 文件

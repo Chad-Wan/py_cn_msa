@@ -20,10 +20,10 @@ class SubWindowProfileCreate(QWidget, Ui_Form):
         self.pushButton_browser_to_output_path.clicked.connect(self.browser2output_path)
         self.pushButton_create_duanmiantu.clicked.connect(self.create_duanmiantu)
 
-        self.lineEdit_output_file_name.setText("剖面图dxf母版")
+        self.lineEdit_output_file_name.setText("断面图dxf母版")
 
-        self.lineEdit_qianpou_dat_path.setText("D:/27-CB1G-CB25A输油海管/过程文件/管顶标高.dat")
-        self.lineEdit_haidibiaogao_dat_path.setText("D:/27-CB1G-CB25A输油海管/过程文件/海底标高.dat")
+        # self.lineEdit_qianpou_dat_path.setText("D:/27-CB1G-CB25A输油海管/过程文件/管顶标高.dat")
+        # self.lineEdit_haidibiaogao_dat_path.setText("D:/27-CB1G-CB25A输油海管/过程文件/海底标高.dat")
 
 
     def browser2qianpou_dat(self):
@@ -47,6 +47,8 @@ class SubWindowProfileCreate(QWidget, Ui_Form):
         output_folder_path = Path(self.lineEdit_output_path.text())
 
         output_dxf_name = self.lineEdit_output_file_name.text()
+
+        final_output_path = os.path.join(str(output_folder_path), output_dxf_name.split(".")[0]+'.dxf')
 
         # 用dat生成dataframe方便后续处理
         df_maishen, _ = read_dat_point_file(str(maishen_dat_path))
@@ -84,11 +86,12 @@ class SubWindowProfileCreate(QWidget, Ui_Form):
         draw_mileage_height_grid(msp=msp,path_list=maishen_plot_list)
 
         # 保存为 DXF 文件
-        doc.saveas("D:/DongYing_demo/profile.dxf")
+        # doc.saveas("D:/DongYing_demo/profile.dxf")
+        doc.saveas(final_output_path)
 
         QMessageBox.information(
             None,
             "写入完成",
-            "写入完成"
-            # "写入完成！新文件路径为：\n" + dxf_file_path
+            # "写入完成"
+            "写入完成！新文件路径为：\n" + final_output_path
         )
