@@ -289,7 +289,7 @@ class Ui_Form(object):
         self.label_5.setText(QCoreApplication.translate("Form", u"\u7ecf\u7eac\u7ebf\u7f51\u683c\u8fb9\u957f", None))
         self.label.setText(QCoreApplication.translate("Form", u"\u5c0f\u56fe\u5ed3\u70b9\u8fb9\u8ddd", None))
         self.lineEdit_C.setText(QCoreApplication.translate("Form", u"200", None))
-        self.lineEdit_A.setText(QCoreApplication.translate("Form", u"300", None))
+        self.lineEdit_A.setText(QCoreApplication.translate("Form", u"250", None))
         self.label_4.setText(QCoreApplication.translate("Form", u"\u5927\u56fe\u5ed3\u77ed\u8fb9\u5bbd\u5ea6", None))
         self.lineEdit_B.setText(QCoreApplication.translate("Form", u"848", None))
         self.groupBox_4.setTitle(QCoreApplication.translate("Form", u"\u7ba1\u7ebf\u914d\u7f6e(\u7c73)", None))

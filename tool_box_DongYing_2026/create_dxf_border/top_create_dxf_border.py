@@ -26,7 +26,7 @@ class SubWindowDxfBorder(QWidget, Ui_Form):
 
         # 初始化dxf生成配置
         # 小图廓点边间距 300,控件名:lineEdit_A
-        self.dist_dot2small_border = 300
+        self.dist_dot2small_border = 250
         # 大图廓短边宽度 848,控件名:lineEdit_B
         self.length_of_big_border_short_edge = 848
         # 经纬线网格间距 200.控件名:lineEdit_C
@@ -147,6 +147,7 @@ hi，
         # 1. 将所有点依次连线，并用多段线画出
         # msp.add_lwpolyline(points, close=False, dxfattribs={'layer':'Border', 'color': 0})
         # 1.1 将所有点依次连线，并用多段线画出，对于裸露和悬空的管线做加粗处理，当前设定管子粗度为0.5，可配置'configure_placeholder'-F
+        # print(type(self.pipeline_diameter))
         groups = build_polyline_segments_from_points(point_list=points_with_index, h_threshold=self.pipeline_diameter)
         for g in groups:
             if g['type'] == 'thin':
@@ -155,9 +156,11 @@ hi，
                 msp.add_lwpolyline(g['vertices'], close=False, dxfattribs={'layer': 'Border', 'color': 2})
             if g['type'] == 'super_thick':
                 msp.add_lwpolyline(g['vertices'], close=False, dxfattribs={'layer': 'Border', 'color': 1})
-        # 如果需要标出点号水深做检查,执行以下命令
+        # 如果需要标出点号水深做检查,执行以下命令,并且画出小圆圈
         if self.comboBox_display_marker.currentText() == '是':
             label_points_index_and_height(msp=msp, points_with_index=points_with_index)
+            for item in points:
+                msp.add_circle(item, radius=0.3, dxfattribs={"layer": 'Border', 'color': 0})
         # 2. 画出小图廓与中图廓，多段线
         msp.add_lwpolyline(small_border_points, close=True, dxfattribs={'layer': 'Border', 'color': 0})
         msp.add_lwpolyline(middle_border_points, close=True, dxfattribs={'layer': 'Border', 'color': 0})

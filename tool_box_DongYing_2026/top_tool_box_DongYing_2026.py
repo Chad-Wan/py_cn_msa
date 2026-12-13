@@ -7,6 +7,7 @@ from create_dxf_border.top_create_dxf_border import SubWindowDxfBorder
 from elevation_dat_generation.top_elevation_dat_generation import SubWindowDatGeneration
 from xyz_to_dat.top_xyz_to_dat import SubWindowXYZ2Dat
 from dat_to_dxf.top_dat_to_dxf import SubWindowDat2Dxf
+from longitudinal_profile_generator.top_longitudinal_profile_generator import SubWindowProfileCreate
 
 
 class TopWindow(QMainWindow, Ui_MainWindow):
@@ -14,11 +15,11 @@ class TopWindow(QMainWindow, Ui_MainWindow):
         super().__init__()
         self.setupUi(self)
 
-        # self.pushButton_hvf_editor.clicked.connect(self.show_hvf_editor)
         self.pushButton_create_cad_border.clicked.connect(self.show_create_cad_border)
         self.pushButton_dat_gen.clicked.connect(self.show_elevation_dat_gen)
         self.pushButton_xyz2dat.clicked.connect(self.show_xyz_to_dat)
         self.pushButton_dat2dxf.clicked.connect(self.show_dat_to_dxf)
+        self.pushButton_create_profile_dxf.clicked.connect(self.show_create_profile_dxf)
 
         self.action_info.triggered.connect(self.show_info)
 
@@ -49,6 +50,10 @@ hi，
     def show_dat_to_dxf(self):
         self.sub_window_4 = SubWindowDat2Dxf()
         self.sub_window_4.show()
+
+    def show_create_profile_dxf(self):
+        self.sub_window_5 = SubWindowProfileCreate()
+        self.sub_window_5.show()
 
 
 if __name__ == "__main__":

@@ -278,10 +278,11 @@ def short_edge_angle(rect_verts: List[Point]) -> float:
         ang_deg += 180.0
     return ang_deg
 
+# `long_edge_angle_from_east`
+# **功能**：矩形四点，x东、y北；求长边与 x 正方向（东）夹角，逆时针为正，范围 [0, 180)
+# - 输入：`rect_verts: List[Point]`：矩形四个顶点 [(x,y),...]
+# - 输出：`float`：长边与正东方向逆时针夹角，单位度
 def long_edge_angle_from_east(rect_verts: List[Point]) -> float:
-    """
-    矩形四点，x东、y北；求长边与 x 正方向（东）夹角，逆时针为正，范围 [0, 180)
-    """
     if len(rect_verts) != 4:
         raise ValueError("必须传入4个顶点")
 
@@ -294,26 +295,12 @@ def long_edge_angle_from_east(rect_verts: List[Point]) -> float:
         L = math.hypot(dx, dy)
         edges.append((L, dx, dy))
 
-    # 拿到两种边长
-    len_list = [e[0] for e in edges]
-    # 区分长边长度
-    L0, L1 = len_list[0], len_list[1]
-    long_dx, long_dy = 0.0, 0.0
-    if math.isclose(L0, L1):
-        # 正方形，随便取第一条
-        long_dx, long_dy = edges[0][1], edges[0][2]
-    else:
-        # 找一个长边
-        for L, dx, dy in edges:
-            if L > L0 + 1e-9 or (not math.isclose(L, L0) and L > L1):
-                long_dx, long_dy = dx, dy
-                break
-        else:
-            long_dx, long_dy = edges[0][1], edges[0][2]
+    # 按边长降序，取最长边
+    edges.sort(key=lambda item: item[0], reverse=True)
+    _, long_dx, long_dy = edges[0]
 
     rad = math.atan2(long_dy, long_dx)
     deg = math.degrees(rad)
-    # 转到 [0, 180)
     if deg < 0:
         deg += 180.0
     return deg
@@ -364,14 +351,14 @@ def read_longitudinal_profile_xlsx(xlsx_file_path: str, sheet_name: str) -> pd.D
 
     return df
 
-# `read_dat_point_file`
+# `read_dat_point_file_backup`
 # **功能**：读取 dat 点文件，行格式：标号,,横坐标,纵坐标,值；自动区分 6 位整数坐标、7 位整数坐标，输出固定列：point_index, location_6, location_7, height
 # - 输入：
 #   file_path: str，dat 文件路径
 #   encoding: str，文件编码，默认 "utf-8"
 #   max_bad_lines: int，允许跳过的坏行上限
 # - 输出：Tuple[pd.DataFrame, int]，df：结果表；bad_count：跳过的无效行数
-def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: int = 10) -> Tuple[pd.DataFrame, int]:
+def read_dat_point_file_backup(file_path: str, encoding: str = "utf-8", max_bad_lines: int = 10) -> Tuple[pd.DataFrame, int]:
     rows = []
     bad_count = 0
 
@@ -438,16 +425,97 @@ def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: 
     df = pd.DataFrame(rows)
     return df, bad_count
 
+# `read_dat_point_file`
+# **功能**：读取 dat 点文件，行格式：标号,,横坐标,纵坐标,值；自动区分 6 位整数坐标、7 位整数坐标，输出固定列：point_index, location_6, location_7, height
+# - 输入：
+#   file_path: str，dat 文件路径
+#   encoding: str，文件编码，默认 "utf-8"
+#   max_bad_lines: int，允许跳过的坏行上限
+# - 输出：Tuple[pd.DataFrame, int]，df：结果表；bad_count：跳过的无效行数
+def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: int = 10) -> Tuple[pd.DataFrame, int]:
+    rows = []
+    bad_count = 0
+
+    # 判断一个数字字符串的整数部分位数
+    def int_part_len(s: str) -> int:
+        m = re.match(r"^\s*(-?)(\d+)(\.\d+)?\s*$", s)
+        if not m:
+            return 0
+        return len(m.group(2))
+
+    with open(file_path, "r", encoding=encoding) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split(",")
+            # 结构：标号,空,坐标A,坐标B,height
+            if len(parts) < 5:
+                bad_count += 1
+                if bad_count > max_bad_lines:
+                    raise ValueError(f"坏行超过上限 {max_bad_lines}：{line}")
+                continue
+
+            idx_str = parts[0].strip()
+            x_str = parts[2].strip()
+            y_str = parts[3].strip()
+            h_str = parts[4].strip()
+
+            try:
+                x = float(x_str)
+                y = float(y_str)
+                # "-" 代表空值，统一使用 pd.NA
+                if h_str == "-":
+                    height = pd.NA
+                else:
+                    height = float(h_str)
+            except ValueError:
+                bad_count += 1
+                if bad_count > max_bad_lines:
+                    raise ValueError(f"数值解析失败，坏行超限：{line}")
+                continue
+
+            len_x = int_part_len(x_str)
+            len_y = int_part_len(y_str)
+
+            # location_6：整数部分 6 位；location_7：整数部分 7 位
+            if len_x == 6 and len_y == 7:
+                loc6, loc7 = x, y
+            elif len_x == 7 and len_y == 6:
+                loc6, loc7 = y, x
+            else:
+                bad_count += 1
+                if bad_count > max_bad_lines:
+                    raise ValueError(f"坐标整数位数不是 6+7 组合：{line}")
+                continue
+
+            rows.append({
+                "point_index": idx_str,
+                "location_6": loc6,
+                "location_7": loc7,
+                "height": height
+            })
+
+    if not rows:
+        raise RuntimeError("文件中没有识别到有效数据行")
+
+    df = pd.DataFrame(rows)
+    # 把 height 设为可空浮点类型
+    df["height"] = df["height"].astype("Float64")
+    return df, bad_count
+
 # `build_polyline_segments_from_points`
 # **功能**：根据点列表和高度阈值，按规则分组生成多段线顶点组；nan / None 按安全对待，可以正常和相邻点连线
 # - 输入：
 #   point_list: list[tuple]，元组顺序 (point_index, location_6, location_7, height)
 #   h_threshold: float，超高判定阈值：height > h_threshold → 超高；0 ≤ height ≤ h_threshold → 临界；height < 0、nan、None → 安全
 # - 输出：list[dict]，每一项 {"type": str, "vertices": list[tuple[float, float]]}，type 可选："super_thick" / "thick" / "thin"
-def build_polyline_segments_from_points(point_list: List[Tuple], h_threshold: float) -> List[dict]:
+def build_polyline_segments_from_points(point_list: list, h_threshold: float) -> List[dict]:
 
     def classify(h):
-        if h is None or (isinstance(h, float) and math.isnan(h)):
+        # print(h)
+        # print(type(h))
+        if h is None or (isinstance(h, float) and math.isnan(h)) or h is pd.NA:
             return "safe"
         if h > h_threshold:
             return "super_high"
@@ -458,6 +526,7 @@ def build_polyline_segments_from_points(point_list: List[Tuple], h_threshold: fl
 
     classified = []
     for idx, loc6, loc7, h in point_list:
+        # print(idx, loc6, loc7, h)
         cls = classify(h)
         classified.append({"xy": (loc6, loc7), "cls": cls})
 
@@ -1341,3 +1410,123 @@ def label_points_index_and_height(msp, points_with_index, text_height=2.5):
             "height": text_height,
         })
         text.set_placement(pos, align=TextEntityAlignment.LEFT)
+
+
+# `calc_seabed_and_pipe_top`
+# **功能**：读取海底标高和管顶标高dat文件，并生成两个list文件，list的内容是沿路径上各个点的海底高度和管线相对于海底的高度
+# - 输入：`df_total`：DataFrame，列 point_index, location_6, location_7, height；height：海底连同管线顶部总高程
+# - 输入：`df_cable_rel`：DataFrame，列 point_index, location_6, location_7, height；height：管线顶端相对海底高度，埋入负、悬空正，允许 nan
+# - 输出：`DataFrame`，列依次为 point_index, location_6, location_7, height_bottom_orig, high_pipe_abs
+
+
+def get_seabed_height_sequence_and_pipeline_top_sequence(seabed_dat_path: str, pipeline_top_dat_path: str):
+    df_seabed_seq, _ = read_dat_point_file(file_path=seabed_dat_path, max_bad_lines=2)
+    df_pipeline_top_seq, _ = read_dat_point_file(file_path=pipeline_top_dat_path, max_bad_lines=2)
+    if len(df_seabed_seq) != len(df_pipeline_top_seq):
+        QMessageBox.information(
+            None,
+            "数据错误",
+            "两个dat的数据数量不一样，请检查"
+        )
+        return [], []
+
+# `calc_path_cum_dist_with_height`
+# **功能**：点依次连线形成路径，计算累计里程，输出 [点号, 累计距离, 高程] 列表；height 为 nan 时高程填 None
+# - 输入：`df`：DataFrame，列 point_index, location_6, location_7, height，行顺序就是路径顺序
+# - 输出：`List[List]`：[[point_index, cumulative_dist, height_val], ...]
+def calc_path_cum_dist_with_height(df: pd.DataFrame) -> List[List]:
+    result = []
+    cum_dist = 0.0
+    prev_x, prev_y = None, None
+
+    for _, row in df.iterrows():
+        idx = row["point_index"]
+        x = float(row["location_6"])
+        y = float(row["location_7"])
+        h = row["height"]
+
+        # nan 转为 None
+        h_out = None if pd.isna(h) else float(h)
+
+        if prev_x is not None and prev_y is not None:
+            seg_len = ((x - prev_x) ** 2 + (y - prev_y) ** 2) ** 0.5
+            cum_dist += seg_len
+
+        result.append([idx, cum_dist, h_out])
+
+        prev_x, prev_y = x, y
+    return result
+
+# `draw_polyline_by_mileage_height`
+# **功能**：根据 [point_index, cumulative_dist, height_val] 列表绘制多段线；height_val 为 None 的点断开，分段绘制
+# - 输入：`msp`：ezdxf modelspace
+# - 输入：`path_list`：List[List]，每项 [point_index, cumulative_dist, height_val]
+# - 输出：无返回，直接在 msp 添加多段线
+from ezdxf.entities import LWPolyline
+
+def draw_polyline_by_mileage_height(msp, path_list, color, line_width=1):
+    current_segment = []
+    for item in path_list:
+        _, dist, h_val = item
+        if h_val is None:
+            # 遇到空高程，先输出当前段
+            if len(current_segment) >= 2:
+                pline = msp.add_lwpolyline(current_segment, dxfattribs={'color': color})
+                pline.dxf.const_width = line_width
+            current_segment = []
+        else:
+            current_segment.append((dist, h_val))
+    # 循环结束，处理最后一段
+    if len(current_segment) >= 2:
+        pline = msp.add_lwpolyline(current_segment, dxfattribs={'color': color})
+        pline.dxf.const_width = line_width
+
+# `draw_mileage_height_grid`
+# **功能**：绘制里程-高程剖面网格，完全覆盖点集；网格从(0,0)向右下延伸，格子宽50、高20
+# - 输入：`msp`：ezdxf modelspace
+# - 输入：`path_list`：List[List]，每项 [point_index, cumulative_dist, height_val]，height_val 可为 None
+# - 输入：`cell_w`：网格单格宽度（里程方向），默认50
+# - 输入：`cell_h`：网格单格高度（高程方向，向下为负），默认20
+# - 输入：`text_h`：标注文字高度，默认2.5
+# - 输出：无返回，直接添加网格线和标注
+def draw_mileage_height_grid(msp, path_list, cell_w=50,
+    cell_h=20, text_h=2.5, factor=10.0):
+    # 提取有效点（排除 height_val is None）
+    valid_pts = []
+    for _, dist, h in path_list:
+        if h is not None:
+            valid_pts.append((dist, h))
+    if not valid_pts:
+        return
+
+    xs = [p[0] for p in valid_pts]
+    ys = [p[1] for p in valid_pts]
+    x_min, x_max = min(xs), max(xs)
+    y_min, y_max = min(ys), max(ys)
+
+    # 网格底边向下修正
+    y_min = y_min - 60
+
+    # 网格起点固定 (0,0)，向右（+x）、向下（y更小）铺网格
+    # 横向刻度：0, 50, 100 ... 覆盖到 >= x_max
+    x_start = 0.0
+    x_end = math.ceil(x_max / cell_w) * cell_w
+    # 纵向刻度：0, -20, -40 ... 覆盖到 <= y_min
+    y_start = 0.0
+    y_end = math.floor(y_min / cell_h) * cell_h
+
+    # 竖线（x固定，y从 y_end 到 y_start）+ 底部标注
+    x = x_start
+    while x <= x_end:
+        msp.add_line(Vec2(x, y_start), Vec2(x, y_end))
+        # 下边线标注：0m,50m...
+        msp.add_text(f"{x:.0f}m", dxfattribs={"height": text_h}).set_placement(Vec2(x, y_end-text_h*0.5), align=TextEntityAlignment.TOP_CENTER)
+        x += cell_w
+
+    # 横线（y固定，x从 x_start 到 x_end）+ 左侧标注
+    y = y_start
+    while y >= y_end:
+        msp.add_line(Vec2(x_start, y), Vec2(x_end, y))
+        # 左边线标注：0.0m, -20.0m, -40.0m...
+        msp.add_text(f"{y/10:.1f}m", dxfattribs={"height": text_h}).set_placement(Vec2(-text_h*0.5, y), align=TextEntityAlignment.MIDDLE_RIGHT)
+        y -= cell_h
