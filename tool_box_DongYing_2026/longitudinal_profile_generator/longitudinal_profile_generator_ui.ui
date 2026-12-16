@@ -25,136 +25,21 @@
       <string>生成断面图dxf母版</string>
      </property>
      <layout class="QGridLayout" name="gridLayout" columnstretch="0,0,0,0,0">
-      <item row="0" column="1" colspan="3">
-       <widget class="QLineEdit" name="lineEdit_qianpou_dat_path">
+      <item row="4" column="1" colspan="3">
+       <widget class="QLineEdit" name="lineEdit_output_path">
         <property name="placeholderText">
          <string>必填</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="0">
-       <widget class="QLabel" name="label_2">
-        <property name="text">
-         <string>管顶标高dat文件：</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="4">
-       <widget class="QPushButton" name="pushButton_browser_to_haidibiaogao_dat">
-        <property name="font">
-         <font>
-          <pointsize>12</pointsize>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QPushButton {
-    background-color: rgb(220,220,220);
-    color: #222222;
-    border: 1px solid rgb(140,140,140);
-    padding: 4px;
-    border-radius: 4px;  /* 圆角，0=直角 */
-}
-QPushButton:hover {
-    background-color: rgb(230,230,230);
-    border:1px solid rgb(100,100,100); /* hover时边框变深 */
-}
-QPushButton:pressed {
-    background-color: rgb(200,200,200);
-    border:1px solid rgb(70,70,70);
-}</string>
-        </property>
-        <property name="text">
-         <string>浏览</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="4">
-       <widget class="QPushButton" name="pushButton_browser_to_output_path">
-        <property name="font">
-         <font>
-          <pointsize>12</pointsize>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QPushButton {
-    background-color: rgb(220,220,220);
-    color: #222222;
-    border: 1px solid rgb(140,140,140);
-    padding: 4px;
-    border-radius: 4px;  /* 圆角，0=直角 */
-}
-QPushButton:hover {
-    background-color: rgb(230,230,230);
-    border:1px solid rgb(100,100,100); /* hover时边框变深 */
-}
-QPushButton:pressed {
-    background-color: rgb(200,200,200);
-    border:1px solid rgb(70,70,70);
-}</string>
-        </property>
-        <property name="text">
-         <string>浏览</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="1" colspan="3">
-       <widget class="QLineEdit" name="lineEdit_haidibiaogao_dat_path">
-        <property name="placeholderText">
-         <string>必填</string>
-        </property>
-       </widget>
-      </item>
-      <item row="4" column="0">
-       <widget class="QLabel" name="label_8">
-        <property name="text">
-         <string>输出剖面图dxf的文件名:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="4">
-       <widget class="QPushButton" name="pushButton_browser_to_qianpou_dat">
-        <property name="font">
-         <font>
-          <pointsize>12</pointsize>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QPushButton {
-    background-color: rgb(220,220,220);
-    color: #222222;
-    border: 1px solid rgb(140,140,140);
-    padding: 4px;
-    border-radius: 4px;  /* 圆角，0=直角 */
-}
-QPushButton:hover {
-    background-color: rgb(230,230,230);
-    border:1px solid rgb(100,100,100); /* hover时边框变深 */
-}
-QPushButton:pressed {
-    background-color: rgb(200,200,200);
-    border:1px solid rgb(70,70,70);
-}</string>
-        </property>
-        <property name="text">
-         <string>浏览</string>
         </property>
        </widget>
       </item>
       <item row="3" column="0">
-       <widget class="QLabel" name="label_9">
-        <property name="text">
-         <string>剖面图的输出路径：</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="0">
        <widget class="QLabel" name="label_7">
         <property name="text">
          <string>海底标高dat文件：</string>
         </property>
        </widget>
       </item>
-      <item row="5" column="0" colspan="5">
+      <item row="7" column="0" colspan="5">
        <widget class="QPushButton" name="pushButton_create_duanmiantu">
         <property name="font">
          <font>
@@ -183,15 +68,157 @@ QPushButton:pressed {
         </property>
        </widget>
       </item>
-      <item row="4" column="1" colspan="3">
+      <item row="0" column="0">
+       <widget class="QLabel" name="label_3">
+        <property name="text">
+         <string>选择dat标高方向：</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="4">
+       <widget class="QPushButton" name="pushButton_browser_to_haidibiaogao_dat">
+        <property name="font">
+         <font>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+    background-color: rgb(220,220,220);
+    color: #222222;
+    border: 1px solid rgb(140,140,140);
+    padding: 4px;
+    border-radius: 4px;  /* 圆角，0=直角 */
+}
+QPushButton:hover {
+    background-color: rgb(230,230,230);
+    border:1px solid rgb(100,100,100); /* hover时边框变深 */
+}
+QPushButton:pressed {
+    background-color: rgb(200,200,200);
+    border:1px solid rgb(70,70,70);
+}</string>
+        </property>
+        <property name="text">
+         <string>浏览</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="4">
+       <widget class="QPushButton" name="pushButton_browser_to_output_path">
+        <property name="font">
+         <font>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+    background-color: rgb(220,220,220);
+    color: #222222;
+    border: 1px solid rgb(140,140,140);
+    padding: 4px;
+    border-radius: 4px;  /* 圆角，0=直角 */
+}
+QPushButton:hover {
+    background-color: rgb(230,230,230);
+    border:1px solid rgb(100,100,100); /* hover时边框变深 */
+}
+QPushButton:pressed {
+    background-color: rgb(200,200,200);
+    border:1px solid rgb(70,70,70);
+}</string>
+        </property>
+        <property name="text">
+         <string>浏览</string>
+        </property>
+       </widget>
+      </item>
+      <item row="6" column="1" colspan="3">
        <widget class="QLineEdit" name="lineEdit_output_file_name">
         <property name="placeholderText">
          <string>必填</string>
         </property>
        </widget>
       </item>
+      <item row="1" column="4">
+       <widget class="QPushButton" name="pushButton_browser_to_qianpou_dat">
+        <property name="font">
+         <font>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+    background-color: rgb(220,220,220);
+    color: #222222;
+    border: 1px solid rgb(140,140,140);
+    padding: 4px;
+    border-radius: 4px;  /* 圆角，0=直角 */
+}
+QPushButton:hover {
+    background-color: rgb(230,230,230);
+    border:1px solid rgb(100,100,100); /* hover时边框变深 */
+}
+QPushButton:pressed {
+    background-color: rgb(200,200,200);
+    border:1px solid rgb(70,70,70);
+}</string>
+        </property>
+        <property name="text">
+         <string>浏览</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="0">
+       <widget class="QLabel" name="label_9">
+        <property name="text">
+         <string>剖面图的输出路径：</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1" colspan="4">
+       <widget class="QComboBox" name="comboBox_dat_direction"/>
+      </item>
+      <item row="6" column="0">
+       <widget class="QLabel" name="label_8">
+        <property name="text">
+         <string>输出剖面图dxf的文件名:</string>
+        </property>
+       </widget>
+      </item>
       <item row="3" column="1" colspan="3">
-       <widget class="QLineEdit" name="lineEdit_output_path">
+       <widget class="QLineEdit" name="lineEdit_haidibiaogao_dat_path">
+        <property name="placeholderText">
+         <string>必填</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="label_2">
+        <property name="text">
+         <string>管顶标高dat文件：</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1" colspan="3">
+       <widget class="QLineEdit" name="lineEdit_qianpou_dat_path">
+        <property name="placeholderText">
+         <string>必填</string>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="0">
+       <widget class="QLabel" name="label_10">
+        <property name="text">
+         <string>图幅标题:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="1" colspan="3">
+       <widget class="QLineEdit" name="lineEdit_pic_title">
+        <property name="text">
+         <string>请输入图幅标题</string>
+        </property>
         <property name="placeholderText">
          <string>必填</string>
         </property>

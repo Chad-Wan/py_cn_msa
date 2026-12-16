@@ -132,11 +132,6 @@ class Ui_Form(object):
         self.groupBox_4.setFont(font)
         self.gridLayout_5 = QGridLayout(self.groupBox_4)
         self.gridLayout_5.setObjectName(u"gridLayout_5")
-        self.lineEdit_G = QLineEdit(self.groupBox_4)
-        self.lineEdit_G.setObjectName(u"lineEdit_G")
-
-        self.gridLayout_5.addWidget(self.lineEdit_G, 1, 1, 1, 1)
-
         self.label_12 = QLabel(self.groupBox_4)
         self.label_12.setObjectName(u"label_12")
 
@@ -145,12 +140,27 @@ class Ui_Form(object):
         self.label_13 = QLabel(self.groupBox_4)
         self.label_13.setObjectName(u"label_13")
 
-        self.gridLayout_5.addWidget(self.label_13, 2, 0, 1, 1)
+        self.gridLayout_5.addWidget(self.label_13, 3, 0, 1, 1)
+
+        self.lineEdit_G = QLineEdit(self.groupBox_4)
+        self.lineEdit_G.setObjectName(u"lineEdit_G")
+
+        self.gridLayout_5.addWidget(self.lineEdit_G, 1, 1, 1, 1)
 
         self.comboBox_display_marker = QComboBox(self.groupBox_4)
         self.comboBox_display_marker.setObjectName(u"comboBox_display_marker")
 
-        self.gridLayout_5.addWidget(self.comboBox_display_marker, 2, 1, 1, 1)
+        self.gridLayout_5.addWidget(self.comboBox_display_marker, 3, 1, 1, 1)
+
+        self.label_14 = QLabel(self.groupBox_4)
+        self.label_14.setObjectName(u"label_14")
+
+        self.gridLayout_5.addWidget(self.label_14, 2, 0, 1, 1)
+
+        self.comboBox_bury_direction = QComboBox(self.groupBox_4)
+        self.comboBox_bury_direction.setObjectName(u"comboBox_bury_direction")
+
+        self.gridLayout_5.addWidget(self.comboBox_bury_direction, 2, 1, 1, 1)
 
 
         self.gridLayout_3.addWidget(self.groupBox_4, 1, 2, 1, 1)
@@ -303,10 +313,11 @@ class Ui_Form(object):
         self.label_4.setText(QCoreApplication.translate("Form", u"\u5927\u56fe\u5ed3\u77ed\u8fb9\u5bbd\u5ea6", None))
         self.lineEdit_B.setText(QCoreApplication.translate("Form", u"848", None))
         self.groupBox_4.setTitle(QCoreApplication.translate("Form", u"\u7ba1\u7ebf\u914d\u7f6e(\u7c73)", None))
-        self.lineEdit_G.setText(QCoreApplication.translate("Form", u"0.5", None))
         self.label_12.setText(QCoreApplication.translate("Form", u"\u7ba1\u7ebf\u76f4\u5f84", None))
         self.label_13.setText(QCoreApplication.translate("Form", u"\u663e\u793a\u6807\u53f7\n"
 "\u65b9\u4fbf\u68c0\u67e5", None))
+        self.lineEdit_G.setText(QCoreApplication.translate("Form", u"0.5", None))
+        self.label_14.setText(QCoreApplication.translate("Form", u"\u57cb\u6df1\u65b9\u5411", None))
         self.groupBox.setTitle(QCoreApplication.translate("Form", u"\u751f\u6210\u6c34\u6df1\u56fe/\u8def\u7531\u56fedxf\u6bcd\u7248", None))
         self.label_2.setText(QCoreApplication.translate("Form", u"\u7ba1\u7f06\u57cb\u6df1dat\u6587\u4ef6\uff1a", None))
         self.pushButton_create_border.setText(QCoreApplication.translate("Form", u"\u521b\u5efaCAD DXF\u6bcd\u7248", None))

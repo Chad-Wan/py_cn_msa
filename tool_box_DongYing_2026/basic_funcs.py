@@ -346,12 +346,12 @@ def read_longitudinal_profile_xlsx(xlsx_file_path: str, sheet_name: str) -> pd.D
 
     # 只保留前 4 列
     df = df_raw.iloc[:, :4].copy()
-    df.columns = ["point_index", "location_7", "location_6", "height"]
+    df.columns = ["point_index", "location_7_total", "location_6_total", "height_total"]
 
     df["point_index"] = df["point_index"].astype(str).str.strip()
-    df["location_7"] = pd.to_numeric(df["location_7"], errors="coerce")
-    df["location_6"] = pd.to_numeric(df["location_6"], errors="coerce")
-    df["height"] = pd.to_numeric(df["height"], errors="coerce")
+    df["location_7_total"] = pd.to_numeric(df["location_7_total"], errors="coerce")
+    df["location_6_total"] = pd.to_numeric(df["location_6_total"], errors="coerce")
+    df["height_total"] = pd.to_numeric(df["height_total"], errors="coerce")
 
     return df
 
@@ -436,7 +436,7 @@ def read_dat_point_file_backup(file_path: str, encoding: str = "utf-8", max_bad_
 #   encoding: str，文件编码，默认 "utf-8"
 #   max_bad_lines: int，允许跳过的坏行上限
 # - 输出：Tuple[pd.DataFrame, int]，df：结果表；bad_count：跳过的无效行数
-def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: int = 10) -> Tuple[pd.DataFrame, int]:
+def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: int = 10, invert_height=False) -> Tuple[pd.DataFrame, int]:
     rows = []
     bad_count = 0
 
@@ -493,12 +493,20 @@ def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: 
                     raise ValueError(f"坐标整数位数不是 6+7 组合：{line}")
                 continue
 
-            rows.append({
-                "point_index": idx_str,
-                "location_6": loc6,
-                "location_7": loc7,
-                "height": height
-            })
+            if invert_height:
+                rows.append({
+                    "point_index": idx_str,
+                    "location_6": loc6,
+                    "location_7": loc7,
+                    "height": -height
+                })
+            else:
+                rows.append({
+                    "point_index": idx_str,
+                    "location_6": loc6,
+                    "location_7": loc7,
+                    "height": height
+                })
 
     if not rows:
         raise RuntimeError("文件中没有识别到有效数据行")
@@ -508,13 +516,13 @@ def read_dat_point_file(file_path: str, encoding: str = "utf-8", max_bad_lines: 
     df["height"] = df["height"].astype("Float64")
     return df, bad_count
 
-# `build_polyline_segments_from_points`
-# **功能**：根据点列表和高度阈值，按规则分组生成多段线顶点组；nan / None 按安全对待，可以正常和相邻点连线
+# `build_polyline_segments_from_points_up2positive`
+# **功能**：根据点列表和高度阈值，按规则分组生成多段线顶点组；nan / None 按安全对待，可以正常和相邻点连线.适用于旧版dat,埋藏的管线相对高度为负
 # - 输入：
 #   point_list: list[tuple]，元组顺序 (point_index, location_6, location_7, height)
 #   h_threshold: float，超高判定阈值：height > h_threshold → 超高；0 ≤ height ≤ h_threshold → 临界；height < 0、nan、None → 安全
 # - 输出：list[dict]，每一项 {"type": str, "vertices": list[tuple[float, float]]}，type 可选："super_thick" / "thick" / "thin"
-def build_polyline_segments_from_points(point_list: list, h_threshold: float) -> List[dict]:
+def build_polyline_segments_from_points_up2positive(point_list: list, h_threshold: float, invert_height=False) -> List[dict]:
 
     def classify(h):
         # print(h)
@@ -569,7 +577,66 @@ def build_polyline_segments_from_points(point_list: list, h_threshold: float) ->
 
     return result_groups
 
+# `build_polyline_segments_from_points_up2negative`
+# **功能**：根据点列表和高度阈值，按规则分组生成多段线顶点组；nan / None 按安全对待，可以正常和相邻点连线.适用于新版dat,埋藏的管线相对高度为正
+# - 输入：
+#   point_list: list[tuple]，元组顺序 (point_index, location_6, location_7, height)
+#   h_threshold: float，超高判定阈值：height < -h_threshold → 超高；0 > height > -h_threshold → 临界；height > 0、nan、None → 安全
+# - 输出：list[dict]，每一项 {"type": str, "vertices": list[tuple[float, float]]}，type 可选："super_thick" / "thick" / "thin"
+def build_polyline_segments_from_points_up2negative(point_list: list, h_threshold: float) -> List[dict]:
 
+    def classify(h):
+        # print(h)
+        # print(type(h))
+        if h is None or (isinstance(h, float) and math.isnan(h)) or h is pd.NA:
+            return "safe"
+        if h < -h_threshold:
+            return "super_high"
+        elif h < 0:
+            return "critical"
+        else:
+            return "safe"
+
+    classified = []
+    for idx, loc6, loc7, h in point_list:
+        # print(idx, loc6, loc7, h)
+        cls = classify(h)
+        classified.append({"xy": (loc6, loc7), "cls": cls})
+
+    if len(classified) <= 1:
+        return []
+
+    seg_info = []
+    for i in range(1, len(classified)):
+        prev = classified[i - 1]
+        curr = classified[i]
+        if prev["cls"] == "super_high" or curr["cls"] == "super_high":
+            t = "super_thick"
+        elif prev["cls"] == "critical" or curr["cls"] == "critical":
+            t = "thick"
+        else:
+            t = "thin"
+        seg_info.append({"type": t, "p0": prev["xy"], "p1": curr["xy"]})
+
+    if not seg_info:
+        return []
+
+    result_groups = []
+    # 初始化第一条
+    current_type = seg_info[0]["type"]
+    current_verts = [seg_info[0]["p0"], seg_info[0]["p1"]]
+
+    for seg in seg_info[1:]:
+        if seg["type"] == current_type:
+            current_verts.append(seg["p1"])
+        else:
+            result_groups.append({"type": current_type, "vertices": current_verts})
+            current_type = seg["type"]
+            current_verts = [seg["p0"], seg["p1"]]
+    # 把最后一组加入列表，这一步不能漏
+    result_groups.append({"type": current_type, "vertices": current_verts})
+
+    return result_groups
 
 #
 # `create_elevation_dat`
@@ -645,15 +712,36 @@ def read_pipeline_related_elevation_dat(target_file: str):
 # [point_index, location_7, location_6, height,
 # location_7_pipeline, location_6_pipeline, pipeline_related_height,
 # pipeline_abs_height]
-def merge_submarine_and_pipeline_elevation(xlsx_file_path: str, xlsx_sheet_name: str, pipeline_related_elevation_file: str):
+def merge_submarine_and_pipeline_elevation(xlsx_file_path: str, xlsx_sheet_name: str, pipeline_related_elevation_file: str, xlsx_invert=False, dat_invert=False):
     df_submarine = read_longitudinal_profile_xlsx(xlsx_file_path, xlsx_sheet_name)
-    df_related_pipeline = read_pipeline_related_elevation_dat(pipeline_related_elevation_file)
+    if xlsx_invert:
+        df_submarine["height_total"] = df_submarine["height_total"] * -1
+    df_related_pipeline = read_dat_point_file(file_path=pipeline_related_elevation_file,invert_height=False)[0]
+    if dat_invert:
+        df_related_pipeline["height"] = df_related_pipeline["height"] * -1
     # print(df_submarine)
-    # print(df_related_pipeline)
-    df_submarine['location_7_pipeline'] = df_related_pipeline['location_7'].values
-    df_submarine['location_6_pipeline'] = df_related_pipeline['location_6'].values
-    df_submarine['pipeline_related_height'] = df_related_pipeline['height'].values
-    df_submarine['pipeline_abs_height'] = df_submarine['pipeline_related_height']+df_submarine['height']
+    df_submarine['location_7_pipeline_related'] = df_related_pipeline['location_7']
+    df_submarine['location_6_pipeline_related'] = df_related_pipeline['location_6']
+    df_submarine['pipeline_height_related'] = df_related_pipeline['height']
+
+    # print(df_submarine.columns)
+    # 列信息
+    # Index(['point_index',
+    #        'location_7_total', 'location_6_total', 'height_total',
+    #        'location_7_pipeline_related', 'location_6_pipeline_related',
+    #        'pipeline_height_related'],
+    #       dtype='str')
+
+    df_submarine['sea_bed_abs'] = df_submarine['height_total']
+    mask = df_submarine['pipeline_height_related'] < 0
+    df_submarine.loc[mask, 'sea_bed_abs'] = df_submarine.loc[mask, 'height_total'] - df_submarine.loc[mask, 'pipeline_height_related']
+
+    df_submarine['pipe_top_abs'] = df_submarine['height_total']
+    mask = df_submarine['pipeline_height_related'] > 0
+    df_submarine.loc[mask, 'pipe_top_abs'] = df_submarine.loc[mask, 'height_total'] + df_submarine.loc[mask, 'pipeline_height_related']
+
+    mask = df_submarine['pipeline_height_related'].isna()
+    df_submarine.loc[mask, 'pipe_top_abs'] = pd.NA
 
     return df_submarine
 
@@ -876,6 +964,10 @@ def offset_parallel_rect(rect_verts: List[Point], d: float, eps=1e-9) -> List[Po
         dy = y1 - y0
         L = math.hypot(dx, dy)
         if L < eps:
+            QMessageBox.information(
+                None,
+                "遇到问题",
+                "请检查输入文件的正方向.")
             raise ValueError("矩形边长不能为 0")
         a = dy
         b = -dx
@@ -1403,12 +1495,14 @@ def rect_short_edge_length(points):
 # - 输入：`points_with_index`：zip 生成列表，每项格式 (point_index, location_6, location_7, height)
 # - 输入：`text_height: float`：CAD 文字高度，默认 2.5
 # - 输出：无返回值，直接在 msp 中添加 TEXT 实体
-def label_points_index_and_height(msp, points_with_index, text_height=2.5):
+def label_points_index_and_height(msp, points_with_index, text_height=2.5, invert_height=False):
     from ezdxf.math import Vec2
     from ezdxf.entities.text import TextEntityAlignment
 
     for idx, x, y, h_val in points_with_index:
         pos = Vec2(x, y)
+        if invert_height:
+            h_val = -h_val
         txt = f"{idx},\nH={h_val:.3f}"
         text = msp.add_text(txt, dxfattribs={
             "height": text_height,
@@ -1486,54 +1580,122 @@ def draw_polyline_by_mileage_height(msp, path_list, color, line_width=1):
         pline.dxf.const_width = line_width
 
 # `draw_mileage_height_grid`
-# **功能**：绘制里程-高程剖面网格，完全覆盖点集；网格从(0,0)向右下延伸，格子宽50、高20
-# - 输入：`msp`：ezdxf modelspace
-# - 输入：`path_list`：List[List]，每项 [point_index, cumulative_dist, height_val]，height_val 可为 None
-# - 输入：`cell_w`：网格单格宽度（里程方向），默认50
-# - 输入：`cell_h`：网格单格高度（高程方向，向下为负），默认20
-# - 输入：`text_h`：标注文字高度，默认2.5
-# - 输出：无返回，直接添加网格线和标注
-def draw_mileage_height_grid(msp, path_list, cell_w=50,
-    cell_h=20, text_h=2.5, factor=10.0):
-    # 提取有效点（排除 height_val is None）
+# **功能**：绘制里程-高程剖面网格
+# - 输入：
+#   msp: ezdxf.modelspace.Modelspace，目标绘图模型空间
+#   path_list: List[List]，每项 [point_index, cumulative_dist, height_val]，height_val 可为 None；非 None 时为负值
+#   cell_w: float，网格单格宽度（里程方向），默认 50
+#   cell_h: float，网格单格高度（向下为 y 增大），默认 20
+#   text_h: float，标注文字高度，默认 2.5
+# - 输出：Tuple[float, float, float, float]，x_min, x_max, y_min, y_max
+import math
+from ezdxf.enums import TextEntityAlignment
+
+def draw_mileage_height_grid(msp, path_list, cell_w: float = 50, cell_h: float = 20, text_h: float = 2.5):
     valid_pts = []
     for _, dist, h in path_list:
         if h is not None:
-            valid_pts.append((dist, h))
+            # h 本身是负高程，y = -h，y 为正，向下延伸
+            valid_pts.append((dist, -h))
+
     if not valid_pts:
-        return
+        raise ValueError("path_list 中没有有效的高程点，无法生成网格")
 
     xs = [p[0] for p in valid_pts]
     ys = [p[1] for p in valid_pts]
-    x_min, x_max = min(xs), max(xs)
-    y_min, y_max = min(ys), max(ys)
 
-    # 网格底边向下修正
-    y_min = y_min - 60
+    raw_xmax = max(xs)
+    raw_ymax = max(ys)
 
-    # 网格起点固定 (0,0)，向右（+x）、向下（y更小）铺网格
-    # 横向刻度：0, 50, 100 ... 覆盖到 >= x_max
-    x_start = 0.0
-    x_end = math.ceil(x_max / cell_w) * cell_w
-    # 纵向刻度：0, -20, -40 ... 覆盖到 <= y_min
-    y_start = 0.0
-    y_end = math.floor(y_min / cell_h) * cell_h
+    # 网格起点固定 (0, 0)，向右、向下扩展，对齐网格
+    x_min = 0.0
+    x_max = math.ceil(raw_xmax / cell_w) * cell_w
 
-    # 竖线（x固定，y从 y_end 到 y_start）+ 底部标注
-    x = x_start
-    while x <= x_end:
-        msp.add_line(Vec2(x, y_start), Vec2(x, y_end))
-        # 下边线标注：0m,50m...
-        msp.add_text(f"{x:.0f}m", dxfattribs={"height": text_h}).set_placement(Vec2(x, y_end-text_h*0.5), align=TextEntityAlignment.TOP_CENTER)
+    y_min = 0.0
+    y_max = math.ceil(raw_ymax / cell_h) * cell_h
+
+    # 多延申3行
+    y_max = y_max + cell_h * 3
+
+    # 竖线 + 底部里程标注
+    x = x_min
+    while x <= x_max:
+        msp.add_line((x, -y_min), (x, -y_max))
+        msp.add_text(f"{x:.0f}m", dxfattribs={"height": text_h}).set_placement(
+            (x, -y_max-(text_h*1.2)),
+            align=TextEntityAlignment.CENTER
+        )
         x += cell_w
 
-    # 横线（y固定，x从 x_start 到 x_end）+ 左侧标注
-    y = y_start
-    while y >= y_end:
-        msp.add_line(Vec2(x_start, y), Vec2(x_end, y))
-        # 左边线标注：0.0m, -20.0m, -40.0m...
-        msp.add_text(f"{y/10:.1f}m", dxfattribs={"height": text_h}).set_placement(Vec2(-text_h*0.5, y), align=TextEntityAlignment.MIDDLE_RIGHT)
-        y -= cell_h
+    # 横线 + 左侧高程标注（还原原始负高程）
+    y = y_min
+    while y <= y_max:
+        msp.add_line((x_min, -y), (x_max, -y))
+        orig_h = y/10
+        msp.add_text(f"{orig_h:.1f}m", dxfattribs={"height": text_h}).set_placement(
+            (x_min-(text_h*0.5), -y),
+            align=TextEntityAlignment.RIGHT
+        )
+        y += cell_h
+
+    return x_min, x_max, -y_min, -y_max
+
+# `draw_mileage_height_grid_v2`
+# **功能**：绘制里程-高程剖面网格
+# - 输入：
+#   msp: ezdxf.modelspace.Modelspace，目标绘图模型空间
+#   path_list: List[List]，每项 [point_index, cumulative_dist, height_val]，height_val 可为 None
+#   cell_w: float，网格单格宽度（里程方向），默认 50
+#   cell_h: float，网格单格高度，默认 20
+#   text_h: float，标注文字高度，默认 2.5
+# - 输出：Tuple[float, float, float, float]，x_min, x_max, y_min, y_max
+import math
+from ezdxf.enums import TextEntityAlignment
+
+def draw_mileage_height_grid_v2(msp, path_list, cell_w: float = 50, cell_h: float = 20, text_h: float = 2.5):
+    # 预处理：有效点，y = -height_val
+    valid_pts = []
+    for _, dist, h in path_list:
+        if h is not None:
+            valid_pts.append((dist, -h))
+    if not valid_pts:
+        raise ValueError("path_list 没有有效的高程点，无法生成网格")
+
+    xs = [p[0] for p in valid_pts]
+    ys = [p[1] for p in valid_pts]
+
+    raw_xmin, raw_xmax = min(xs), max(xs)
+    raw_ymin, raw_ymax = min(ys), max(ys)
+
+    # 网格起点固定 x=0，向右下铺开，外扩对齐网格
+    x_min = 0.0
+    x_max = math.ceil(raw_xmax / cell_w) * cell_w
+
+    y_min = math.floor(raw_ymin / cell_h) * cell_h
+    y_max = math.ceil(raw_ymax / cell_h) * cell_h
+
+    # 竖线 + 底部里程标注
+    x = x_min
+    while x <= x_max:
+        msp.add_line((x, y_min), (x, y_max))
+        msp.add_text(f"{x:.0f}m", dxfattribs={"height": text_h}).set_placement(
+            (x, y_max),
+            align=TextEntityAlignment.CENTER
+        )
+        x += cell_w
+
+    # 横线 + 左侧高程标注（还原回原始高程值）
+    y = y_min
+    while y <= y_max:
+        msp.add_line((x_min, y), (x_max, y))
+        orig_h = -y
+        msp.add_text(f"{orig_h:.1f}m", dxfattribs={"height": text_h}).set_placement(
+            (x_min, y),
+            align=TextEntityAlignment.RIGHT
+        )
+        y += cell_h
+
+    return x_min, x_max, y_min, y_max
 
 # `import_rotate_and_shift_dxf_to_msp`
 # **功能**：读取外部 dxf 文件，以 (0,0) 为中心逆时针旋转指定角度（单位度），再平移指定 xy 偏移，复制追加到当前 msp
@@ -1580,6 +1742,8 @@ def import_rotate_and_shift_dxf_to_msp(
 
     # 对新导入的实体就地应用变换矩阵
     ezdxf_transform.inplace(new_entities, m=m)
+
+
 
 # `get_east_short_edge_north_point`
 # **功能**：输入矩形四个顶点，找出两条短边，选出中点x更大（整体更靠东侧）的短边，返回该短边上靠北的端点

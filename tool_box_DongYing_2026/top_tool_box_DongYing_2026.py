@@ -27,7 +27,6 @@ class TopWindow(QMainWindow, Ui_MainWindow):
         text = '''
 hi，
     请参考“管缆工具箱说明书.pdf”。
-    或者直接喊我。
                 '''
         QMessageBox.information(
             None,

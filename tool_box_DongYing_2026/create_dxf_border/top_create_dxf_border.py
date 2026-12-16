@@ -8,7 +8,7 @@ from tool_box_DongYing_2026.basic_funcs import browser_to_file, browser_to_folde
 from tool_box_DongYing_2026.basic_funcs import min_rotated_bbox_with_margin, scale_similar_rect, grid_intersect_rotated_rect, replace_placeholder_to_temp
 from tool_box_DongYing_2026.basic_funcs import group_by_x, group_by_y, long_edge_angle_from_east, label_points_on_rect_edge, offset_parallel_rect
 from tool_box_DongYing_2026.basic_funcs import sample_polyline_by_distance_with_mileage, find_north_long_edge_and_inner_parallel_line
-from tool_box_DongYing_2026.basic_funcs import perpendicular_foot_point, add_rotated_text, build_polyline_segments_from_points, transform_msp, draw_normal_at_polyline_points
+from tool_box_DongYing_2026.basic_funcs import perpendicular_foot_point, add_rotated_text, build_polyline_segments_from_points_up2negative, build_polyline_segments_from_points_up2positive, transform_msp, draw_normal_at_polyline_points
 from tool_box_DongYing_2026.basic_funcs import rect_short_edge_length, label_points_index_and_height, import_rotate_and_shift_dxf_to_msp, get_east_short_edge_north_point, get_west_short_edge_north_point
 import ezdxf
 from ezdxf.math import Vec2
@@ -24,6 +24,7 @@ class SubWindowDxfBorder(QWidget, Ui_Form):
         self.pushButton_info.clicked.connect(self.show_info)
         self.pushButton_browser_to_dat.clicked.connect(self.browser_to_dat)
         self.comboBox_display_marker.addItems(['否', '是'])
+        self.comboBox_bury_direction.addItems(['埋藏为负值(旧)', '埋藏为正值'])
 
         # 初始化dxf生成配置
         # 小图廓点边间距 300,控件名:lineEdit_A
@@ -44,6 +45,9 @@ class SubWindowDxfBorder(QWidget, Ui_Form):
         self.pipeline_diameter = 0.5
         # 是否标出点号水深,方便做检查,默认为否
         self.comboBox_display_marker.setCurrentIndex(0)
+
+        # 设置dat相对埋深的正负号
+        self.comboBox_bury_direction.setCurrentIndex(1)
 
         # 图幅名称
         self.pic_name = ''
@@ -121,6 +125,11 @@ hi，
         points = []
         # 1. 读取所有路由点,存储为pandas
         df_point_info, bad_cnt = read_dat_point_file(file_path=str(dat_file_path), max_bad_lines=20)
+        if self.comboBox_bury_direction.currentText() == '埋藏为正值':
+            df_point_info['height'] = df_point_info['height'] * -1
+
+        print(df_point_info)
+
         # 2. 所有点提出来，做成[(x0, y0), (x1, y1), ...]形式?????????前七后六吗
         points_with_index = list(zip(df_point_info["point_index"], df_point_info["location_6"],
                                      df_point_info["location_7"], df_point_info['height']))
@@ -154,7 +163,12 @@ hi，
         # msp.add_lwpolyline(points, close=False, dxfattribs={'layer':'Border', 'color': 0})
         # 1.1 将所有点依次连线，并用多段线画出，对于裸露和悬空的管线做加粗处理，当前设定管子粗度为0.5，可配置'configure_placeholder'-F
         # print(type(self.pipeline_diameter))
-        groups = build_polyline_segments_from_points(point_list=points_with_index, h_threshold=self.pipeline_diameter)
+
+        if self.comboBox_bury_direction.currentText() == '埋藏为正值':
+            groups = build_polyline_segments_from_points_up2positive(point_list=points_with_index, h_threshold=self.pipeline_diameter, invert_height=True)
+        else:
+            groups = build_polyline_segments_from_points_up2positive(point_list=points_with_index, h_threshold=self.pipeline_diameter, invert_height=False)
+
         for g in groups:
             if g['type'] == 'thin':
                 msp.add_lwpolyline(g['vertices'], close=False, dxfattribs={'layer': 'Border', 'color': 3})
@@ -164,7 +178,11 @@ hi，
                 msp.add_lwpolyline(g['vertices'], close=False, dxfattribs={'layer': 'Border', 'color': 1})
         # 如果需要标出点号水深做检查,执行以下命令,并且画出小圆圈
         if self.comboBox_display_marker.currentText() == '是':
-            label_points_index_and_height(msp=msp, points_with_index=points_with_index)
+            if self.comboBox_bury_direction.currentText() == "埋藏为正值":
+                label_points_index_and_height(msp=msp, points_with_index=points_with_index, invert_height=True)
+            else:
+                label_points_index_and_height(msp=msp, points_with_index=points_with_index, invert_height=False)
+
             for item in points:
                 msp.add_circle(item, radius=0.3, dxfattribs={"layer": 'Border', 'color': 0})
         # 2. 画出小图廓与中图廓，多段线
@@ -212,10 +230,12 @@ hi，
             # 连接里程点和垂足
             msp.add_lwpolyline([item[0], perpendicular_foot_point_xy], close=False, dxfattribs={'layer': 'Border', 'color': 3})
             # 在垂足上写字,并旋转到与长边平行,标号目前是4号，可配置'configure_placeholder'-I
+            kilo_num = item[1]//1000
+            remainder = item[1] - kilo_num*1000
             text_obj = add_rotated_text(
                 msp=msp,
                 insert_pt=perpendicular_foot_point_xy,
-                text_str="K0+" + str(round(item[1],1)),
+                text_str="K" + str(int(kilo_num)) + '+' + str(round(remainder,1)),
                 angle_deg=angle,
                 height=self.marker_height)
 
@@ -244,15 +264,20 @@ hi，
             pt1_east_on_middle_border = get_east_short_edge_north_point(middle_border_points)
             target_point = ((pt0_east_on_large_border[0]+pt1_east_on_middle_border[0])/2, (pt0_east_on_large_border[1]+pt1_east_on_middle_border[1])/2)
 
-            set_debug = False
-            if set_debug:
-                north_pointer = 'C:/Users/wan/Documents/DongYing_proj/software/指北针.dxf'
-                pic_demo = 'C:/Users/wan/Documents/DongYing_proj/software/水深路由图例.dxf'
-                title_demo = 'C:/Users/wan/Documents/DongYing_proj/software/标题.dxf'
+            running_in_source_code = False
+            # running_in_source_code = False
+            if running_in_source_code:
+                # north_pointer = 'C:/Users/wan/Documents/DongYing_proj/software/指北针.dxf'
+                # pic_demo = 'C:/Users/wan/Documents/DongYing_proj/software/水深路由图例.dxf'
+                # title_demo = 'C:/Users/wan/Documents/DongYing_proj/software/标题.dxf'
+
+                north_pointer = 'E:/管缆工具箱V1.7/resource/指北针.dxf'
+                pic_demo = 'E:/管缆工具箱V1.7/resource/水深路由图例.dxf'
+                title_demo = 'E:/管缆工具箱V1.7/resource/标题.dxf'
             else:
-                north_pointer = './指北针.dxf'
-                pic_demo = './水深路由图例.dxf'
-                title_demo = './标题.dxf'
+                north_pointer = './resource/指北针.dxf'
+                pic_demo = './resource/水深路由图例.dxf'
+                title_demo = './resource/标题.dxf'
 
             # =======================调试用代码============================
             import_rotate_and_shift_dxf_to_msp(
